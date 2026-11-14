@@ -1,0 +1,9 @@
+# Разработка и CI: runtime + инструменты.
+-r requirements.txt
+pytest==9.1.1
+ruff==0.15.22
+httpx==0.28.1
+pytest-cov==7.0.0
+pip-audit==2.9.0
+# Интеграционные тесты на локальном Supabase (tests/integration).
+psycopg[binary]==3.3.4

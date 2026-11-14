@@ -1,0 +1,20 @@
+# Runtime-зависимости backend и worker. Версии закреплены: геометрические
+# библиотеки влияют на числа измерений (воспроизводимость, GEO-11).
+# Инструменты разработки — в requirements-dev.txt.
+fastapi==0.139.2
+uvicorn==0.51.0
+python-dotenv==1.2.2
+supabase==2.31.0
+pydantic==2.13.4
+numpy==2.5.1
+scipy==1.18.0
+trimesh==4.12.2
+pygeodesic==0.1.11
+rtree==1.4.1
+networkx==3.7
+# trimesh читает текстуры OBJ через Pillow; без него скан с .mtl не проходит проверку.
+pillow==13.0.0
+shapely==2.2.0
+# Нужен trimesh для упрощения превью (GEO-06). Версию нельзя проверить с машины
+# разработчика (PyPI недоступен) — диапазон до закрепления в CI.
+fast_simplification>=0.1,<0.2

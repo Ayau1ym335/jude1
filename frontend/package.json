@@ -1,0 +1,36 @@
+{
+  "name": "frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "tsx --test tests/AsymmetryOverlay.test.tsx tests/HeadMetrics.test.tsx tests/HeadDynamicsChart.test.tsx tests/HelmetWorkflow.test.tsx tests/ViewerCoordinates.test.tsx tests/ApiContract.test.tsx tests/ScanValidation.test.tsx tests/TrimLineTypes.test.tsx tests/Structure.test.ts tests/ApiTypes.test.ts",
+    "test:coverage": "tsx --test --experimental-test-coverage --test-coverage-include=\"features/**\" --test-coverage-include=\"lib/**\" --test-coverage-include=\"src/**\" --test-coverage-include=\"components/**\" --test-coverage-lines=45 --test-coverage-branches=65 --test-coverage-functions=35 tests/AsymmetryOverlay.test.tsx tests/HeadMetrics.test.tsx tests/HeadDynamicsChart.test.tsx tests/HelmetWorkflow.test.tsx tests/ViewerCoordinates.test.tsx tests/ApiContract.test.tsx tests/ScanValidation.test.tsx tests/TrimLineTypes.test.tsx tests/Structure.test.ts tests/ApiTypes.test.ts",
+    "e2e": "playwright test",
+    "api:types": "openapi-typescript ../docs/api/openapi.json -o lib/api-types.gen.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.7",
+    "next": "16.4.5",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.185.1",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.5",
+    "openapi-typescript": "7.13.0",
+    "tailwindcss": "^4",
+    "tsx": "^4.19.2",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,3862 @@
+{
+  "components": {
+    "schemas": {
+      "AsymmetryRequest": {
+        "properties": {
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "threshold_mm": {
+            "default": 3.0,
+            "title": "Threshold Mm",
+            "type": "number"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID версии проекта. Если задан, операция выполняется на mesh этой версии (рабочая модель), иначе — на исходном скане.",
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "scan_id"
+        ],
+        "title": "AsymmetryRequest",
+        "type": "object"
+      },
+      "CheckStepRequest": {
+        "properties": {
+          "confirmed": {
+            "default": false,
+            "description": "True — пользователь подтвердил, что смена меток сделает недействительными карту асимметрии и подтверждённую коррекцию.",
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "target_step": {
+            "description": "Шаг, на который хочет перейти пользователь.",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Target Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_step"
+        ],
+        "title": "CheckStepRequest",
+        "type": "object"
+      },
+      "CheckStepResponse": {
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "blocked_by_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked By Step"
+          },
+          "confirmation_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmation Message"
+          },
+          "current_step": {
+            "title": "Current Step",
+            "type": "integer"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "requires_confirmation": {
+            "default": false,
+            "title": "Requires Confirmation",
+            "type": "boolean"
+          },
+          "target_step": {
+            "title": "Target Step",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "allowed",
+          "target_step",
+          "current_step"
+        ],
+        "title": "CheckStepResponse",
+        "type": "object"
+      },
+      "CiThresholds": {
+        "description": "Границы CI, %: ниже dolicho_max — долихо-, выше brachy_min — брахицефалия.",
+        "properties": {
+          "brachy_min": {
+            "exclusiveMaximum": 200.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Brachy Min",
+            "type": "number"
+          },
+          "dolicho_max": {
+            "exclusiveMaximum": 200.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Dolicho Max",
+            "type": "number"
+          }
+        },
+        "required": [
+          "dolicho_max",
+          "brachy_min"
+        ],
+        "title": "CiThresholds",
+        "type": "object"
+      },
+      "ClinicProtocol": {
+        "description": "Действующий протокол клиники.",
+        "properties": {
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Кто утвердил протокол в клинике (ФИО/должность).",
+            "title": "Approved By"
+          },
+          "ci_thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CiThresholds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correction_max_add_mm": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Correction Max Add Mm",
+            "type": "number"
+          },
+          "correction_max_remove_mm": {
+            "default": 5.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Correction Max Remove Mm",
+            "type": "number"
+          },
+          "cvai_denominator": {
+            "default": "max",
+            "enum": [
+              "max",
+              "min"
+            ],
+            "title": "Cvai Denominator",
+            "type": "string"
+          },
+          "cvai_thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvaiThresholds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diag_angle_deg": {
+            "default": 30.0,
+            "enum": [
+              30.0,
+              40.0
+            ],
+            "title": "Diag Angle Deg",
+            "type": "number"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By"
+          },
+          "version": {
+            "default": 0,
+            "description": "0 — протокол не настраивался (значения по умолчанию).",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "title": "ClinicProtocol",
+        "type": "object"
+      },
+      "ClinicProtocolUpdate": {
+        "additionalProperties": false,
+        "description": "Тело PUT /clinics/me/protocol — протокол целиком (отсутствующие поля — по умолчанию).",
+        "properties": {
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Кто утвердил протокол в клинике (ФИО/должность).",
+            "title": "Approved By"
+          },
+          "ci_thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CiThresholds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correction_max_add_mm": {
+            "default": 10.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Correction Max Add Mm",
+            "type": "number"
+          },
+          "correction_max_remove_mm": {
+            "default": 5.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 50.0,
+            "title": "Correction Max Remove Mm",
+            "type": "number"
+          },
+          "cvai_denominator": {
+            "default": "max",
+            "enum": [
+              "max",
+              "min"
+            ],
+            "title": "Cvai Denominator",
+            "type": "string"
+          },
+          "cvai_thresholds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CvaiThresholds"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "diag_angle_deg": {
+            "default": 30.0,
+            "enum": [
+              30.0,
+              40.0
+            ],
+            "title": "Diag Angle Deg",
+            "type": "number"
+          }
+        },
+        "title": "ClinicProtocolUpdate",
+        "type": "object"
+      },
+      "ConvertUnitsRequest": {
+        "properties": {
+          "confirmed_units": {
+            "title": "Confirmed Units",
+            "type": "string"
+          },
+          "parent_version_id": {
+            "title": "Parent Version Id",
+            "type": "string"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "confirmed_units",
+          "parent_version_id"
+        ],
+        "title": "ConvertUnitsRequest",
+        "type": "object"
+      },
+      "ConvertUnitsResponse": {
+        "properties": {
+          "max_extent_mm": {
+            "title": "Max Extent Mm",
+            "type": "number"
+          },
+          "mesh_url": {
+            "title": "Mesh Url",
+            "type": "string"
+          },
+          "original_units": {
+            "title": "Original Units",
+            "type": "string"
+          },
+          "plausible_in_mm": {
+            "title": "Plausible In Mm",
+            "type": "boolean"
+          },
+          "scale_to_mm": {
+            "title": "Scale To Mm",
+            "type": "number"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "original_units",
+          "scale_to_mm",
+          "mesh_url",
+          "max_extent_mm",
+          "plausible_in_mm"
+        ],
+        "title": "ConvertUnitsResponse",
+        "type": "object"
+      },
+      "CvaiThresholds": {
+        "description": "Нижние границы степеней по CVAI, % (возрастают).",
+        "properties": {
+          "mild": {
+            "exclusiveMinimum": 0.0,
+            "title": "Mild",
+            "type": "number"
+          },
+          "moderate": {
+            "exclusiveMinimum": 0.0,
+            "title": "Moderate",
+            "type": "number"
+          },
+          "severe": {
+            "exclusiveMinimum": 0.0,
+            "title": "Severe",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mild",
+          "moderate",
+          "severe"
+        ],
+        "title": "CvaiThresholds",
+        "type": "object"
+      },
+      "DetectUnitsRequest": {
+        "properties": {
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID версии проекта. Если задан, операция выполняется на mesh этой версии (рабочая модель), иначе — на исходном скане.",
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "scan_id"
+        ],
+        "title": "DetectUnitsRequest",
+        "type": "object"
+      },
+      "DetectUnitsResponse": {
+        "properties": {
+          "ambiguous": {
+            "title": "Ambiguous",
+            "type": "boolean"
+          },
+          "bbox_max_mm": {
+            "title": "Bbox Max Mm",
+            "type": "number"
+          },
+          "bbox_min_mm": {
+            "title": "Bbox Min Mm",
+            "type": "number"
+          },
+          "detected_units": {
+            "title": "Detected Units",
+            "type": "string"
+          },
+          "max_extent_raw": {
+            "title": "Max Extent Raw",
+            "type": "number"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "plausible_in_mm": {
+            "title": "Plausible In Mm",
+            "type": "boolean"
+          },
+          "scale_to_mm": {
+            "title": "Scale To Mm",
+            "type": "number"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "detected_units",
+          "scale_to_mm",
+          "max_extent_raw",
+          "plausible_in_mm",
+          "ambiguous",
+          "message",
+          "bbox_min_mm",
+          "bbox_max_mm"
+        ],
+        "title": "DetectUnitsResponse",
+        "type": "object"
+      },
+      "DiagPoints": {
+        "properties": {
+          "center": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Center",
+            "type": "array"
+          },
+          "diag_a": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Diag A",
+            "type": "array"
+          },
+          "diag_b": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Diag B",
+            "type": "array"
+          }
+        },
+        "required": [
+          "center",
+          "diag_a",
+          "diag_b"
+        ],
+        "title": "DiagPoints",
+        "type": "object"
+      },
+      "GeodesicCurveRequest": {
+        "properties": {
+          "click_points": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Click Points",
+            "type": "array"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID версии проекта. Если задан, операция выполняется на mesh этой версии (рабочая модель), иначе — на исходном скане.",
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "scan_id",
+          "click_points"
+        ],
+        "title": "GeodesicCurveRequest",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeadMeasurementList": {
+        "description": "Список измерений пациента с метаданными пагинации.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HeadMeasurementRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "HeadMeasurementList",
+        "type": "object"
+      },
+      "HeadMeasurementRead": {
+        "description": "Ответ API при чтении одного измерения.",
+        "properties": {
+          "algorithm_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Algorithm Version"
+          },
+          "cephalic_index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cephalic Index"
+          },
+          "circumference_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Circumference Mm"
+          },
+          "cva_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cva Mm"
+          },
+          "cvai_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cvai Percent"
+          },
+          "diag_a_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diag A Mm"
+          },
+          "diag_b_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diag B Mm"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "length_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Mm"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "params": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Params"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "scan_id": {
+            "format": "uuid",
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "slice_z": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slice Z"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Версия проекта, по mesh и ориентирам которой выполнен расчёт.",
+            "title": "Version Id"
+          },
+          "width_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width Mm"
+          }
+        },
+        "required": [
+          "id",
+          "scan_id",
+          "patient_id",
+          "measured_at"
+        ],
+        "title": "HeadMeasurementRead",
+        "type": "object"
+      },
+      "HeadMetricsRequest": {
+        "properties": {
+          "cvai_denominator": {
+            "anyOf": [
+              {
+                "enum": [
+                  "max",
+                  "min"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Знаменатель CVAI: max (CHOA) или min; по умолчанию — из протокола клиники.",
+            "title": "Cvai Denominator"
+          },
+          "diag_angle_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diag Angle Deg"
+          },
+          "h_slice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "H Slice"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "step": {
+            "default": 2.0,
+            "title": "Step",
+            "type": "number"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "UUID версии проекта. Если задан, операция выполняется на mesh этой версии (рабочая модель), иначе — на исходном скане.",
+            "title": "Version Id"
+          },
+          "z_max": {
+            "default": 60.0,
+            "title": "Z Max",
+            "type": "number"
+          },
+          "z_min": {
+            "default": 20.0,
+            "title": "Z Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "scan_id"
+        ],
+        "title": "HeadMetricsRequest",
+        "type": "object"
+      },
+      "HeadMetricsResponse": {
+        "properties": {
+          "algorithm_version": {
+            "title": "Algorithm Version",
+            "type": "string"
+          },
+          "asymmetry_direction": {
+            "title": "Asymmetry Direction",
+            "type": "string"
+          },
+          "cephalic_index": {
+            "title": "Cephalic Index",
+            "type": "number"
+          },
+          "circumference_mm": {
+            "title": "Circumference Mm",
+            "type": "number"
+          },
+          "contour": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Contour",
+            "type": "array"
+          },
+          "cva_mm": {
+            "title": "Cva Mm",
+            "type": "number"
+          },
+          "cvai_denominator": {
+            "title": "Cvai Denominator",
+            "type": "string"
+          },
+          "cvai_percent": {
+            "title": "Cvai Percent",
+            "type": "number"
+          },
+          "diag_a_label": {
+            "title": "Diag A Label",
+            "type": "string"
+          },
+          "diag_a_mm": {
+            "title": "Diag A Mm",
+            "type": "number"
+          },
+          "diag_angle_deg": {
+            "title": "Diag Angle Deg",
+            "type": "number"
+          },
+          "diag_b_label": {
+            "title": "Diag B Label",
+            "type": "string"
+          },
+          "diag_b_mm": {
+            "title": "Diag B Mm",
+            "type": "number"
+          },
+          "diag_points": {
+            "$ref": "#/components/schemas/DiagPoints"
+          },
+          "length_mm": {
+            "title": "Length Mm",
+            "type": "number"
+          },
+          "longer_diagonal": {
+            "title": "Longer Diagonal",
+            "type": "string"
+          },
+          "shorter_diagonal": {
+            "title": "Shorter Diagonal",
+            "type": "string"
+          },
+          "slice_height_mm": {
+            "title": "Slice Height Mm",
+            "type": "number"
+          },
+          "width_mm": {
+            "title": "Width Mm",
+            "type": "number"
+          }
+        },
+        "required": [
+          "slice_height_mm",
+          "width_mm",
+          "length_mm",
+          "cephalic_index",
+          "circumference_mm",
+          "diag_a_mm",
+          "diag_b_mm",
+          "diag_a_label",
+          "diag_b_label",
+          "diag_angle_deg",
+          "cva_mm",
+          "cvai_percent",
+          "cvai_denominator",
+          "algorithm_version",
+          "longer_diagonal",
+          "shorter_diagonal",
+          "asymmetry_direction",
+          "diag_points",
+          "contour"
+        ],
+        "title": "HeadMetricsResponse",
+        "type": "object"
+      },
+      "HeadZoneRead": {
+        "description": "Схема чтения зоны из БД.",
+        "properties": {
+          "color": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Цвет зоны в формате Hex (#RRGGBB) для 3D-визуализации.",
+            "examples": [
+              "#3B82F6"
+            ],
+            "title": "Color"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "definition": {
+            "additionalProperties": true,
+            "description": "JSON-параметры области зоны (углы, высоты, центр, радиус, СК).",
+            "title": "Definition",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "description": "Идентификатор зоны (forehead, occiput_left, occiput_right, temple_left, temple_right, vertex).",
+            "examples": [
+              "forehead"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "type": {
+            "description": "Тип геометрического задания зоны: angular_sector, cap, center_radius.",
+            "examples": [
+              "angular_sector"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "definition",
+          "id",
+          "project_id",
+          "created_at"
+        ],
+        "title": "HeadZoneRead",
+        "type": "object"
+      },
+      "LandmarkRead": {
+        "description": "Ответ API при чтении ориентиров.\n\nversion_id — версия проекта, которой принадлежит снимок ориентиров (Q7);\nNone у унаследованных записей уровня скана (до перехода на версии).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nasion": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Nasion",
+            "type": "array"
+          },
+          "scan_id": {
+            "format": "uuid",
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "tragus_left": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Tragus Left",
+            "type": "array"
+          },
+          "tragus_right": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Tragus Right",
+            "type": "array"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "id",
+          "scan_id",
+          "nasion",
+          "tragus_left",
+          "tragus_right",
+          "source",
+          "created_at"
+        ],
+        "title": "LandmarkRead",
+        "type": "object"
+      },
+      "LandmarkUpsert": {
+        "description": "Тело запроса PUT /scans/{id}/landmarks.\nВсе три точки обязательны.",
+        "properties": {
+          "nasion": {
+            "description": "Насион (кончик носа / точка переносицы), [x, y, z] в мм.",
+            "examples": [
+              [
+                0.0,
+                75.0,
+                0.0
+              ]
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Nasion",
+            "type": "array"
+          },
+          "source": {
+            "default": "manual",
+            "description": "Источник меток: 'manual' — поставлены врачом, 'auto' — автооценка PCA.",
+            "enum": [
+              "manual",
+              "auto"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "tragus_left": {
+            "description": "Козелок левого уха, [x, y, z] в мм.",
+            "examples": [
+              [
+                -60.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Tragus Left",
+            "type": "array"
+          },
+          "tragus_right": {
+            "description": "Козелок правого уха, [x, y, z] в мм.",
+            "examples": [
+              [
+                60.0,
+                0.0,
+                0.0
+              ]
+            ],
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Tragus Right",
+            "type": "array"
+          }
+        },
+        "required": [
+          "nasion",
+          "tragus_left",
+          "tragus_right"
+        ],
+        "title": "LandmarkUpsert",
+        "type": "object"
+      },
+      "MeRead": {
+        "properties": {
+          "clinic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "MeRead",
+        "type": "object"
+      },
+      "MeasurementRequest": {
+        "additionalProperties": false,
+        "description": "Параметры расчёта. Числовые результаты присылать нельзя (extra=\"forbid\"):\nизмерение считает сервер по mesh и ориентирам версии (CLIN-02).",
+        "properties": {
+          "cvai_denominator": {
+            "anyOf": [
+              {
+                "enum": [
+                  "max",
+                  "min"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cvai Denominator"
+          },
+          "diag_angle_deg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Diag Angle Deg"
+          },
+          "h_slice": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Высота среза (мм); None — авто (макс. периметр).",
+            "title": "H Slice"
+          },
+          "step": {
+            "default": 2.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Step",
+            "type": "number"
+          },
+          "z_max": {
+            "default": 60.0,
+            "title": "Z Max",
+            "type": "number"
+          },
+          "z_min": {
+            "default": 20.0,
+            "title": "Z Min",
+            "type": "number"
+          }
+        },
+        "title": "MeasurementRequest",
+        "type": "object"
+      },
+      "PatientCreate": {
+        "description": "Тело запроса на создание пациента (POST /patients).",
+        "properties": {
+          "anonymized_identifier": {
+            "description": "Псевдонимизированный идентификатор пациента, например 'P-2026-0001'. Никогда не хранить ФИО в открытом виде (раздел 3.4 ТЗ).",
+            "examples": [
+              "P-2026-0001"
+            ],
+            "title": "Anonymized Identifier",
+            "type": "string"
+          },
+          "anthropometric_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Гибкое поле антропометрических данных: окружность головы, форма черепа и т.д. Специально jsonb/dict, чтобы не переделывать схему при добавлении новых параметров.",
+            "title": "Anthropometric Data"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Дата рождения младенца (ГГГГ-ММ-ДД). Используется для автоматического расчёта возраста.",
+            "examples": [
+              "2026-06-15"
+            ],
+            "title": "Birth Date"
+          },
+          "clinic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Клиника, к которой относится пациент.",
+            "title": "Clinic Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Клинические заметки специалиста (включая заметки по стороне деформации, анамнезу, положению во сне).",
+            "title": "Notes"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Сторона патологии / заметок (левое/правое пациента: 'left' — левая сторона пациента, 'right' — правая сторона пациента, 'both' — обе стороны).",
+            "title": "Side"
+          }
+        },
+        "required": [
+          "anonymized_identifier"
+        ],
+        "title": "PatientCreate",
+        "type": "object"
+      },
+      "PatientList": {
+        "description": "Обёртка для списка пациентов с пагинацией.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PatientRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "PatientList",
+        "type": "object"
+      },
+      "PatientRead": {
+        "description": "Ответ API при чтении пациента (GET /patients, GET /patients/{id}).",
+        "properties": {
+          "age_display": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Человекочитаемый возраст младенца, например '4 мес. (18 нед.)'.",
+            "title": "Age Display"
+          },
+          "age_months": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Возраст младенца в полных месяцах (рассчитывается автоматически).",
+            "title": "Age Months"
+          },
+          "age_weeks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Возраст младенца в полных неделях (рассчитывается автоматически).",
+            "title": "Age Weeks"
+          },
+          "anonymized_identifier": {
+            "description": "Псевдонимизированный идентификатор пациента, например 'P-2026-0001'. Никогда не хранить ФИО в открытом виде (раздел 3.4 ТЗ).",
+            "examples": [
+              "P-2026-0001"
+            ],
+            "title": "Anonymized Identifier",
+            "type": "string"
+          },
+          "anthropometric_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Гибкое поле антропометрических данных: окружность головы, форма черепа и т.д. Специально jsonb/dict, чтобы не переделывать схему при добавлении новых параметров.",
+            "title": "Anthropometric Data"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Дата рождения младенца (ГГГГ-ММ-ДД). Используется для автоматического расчёта возраста.",
+            "examples": [
+              "2026-06-15"
+            ],
+            "title": "Birth Date"
+          },
+          "clinic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Клинические заметки специалиста (включая заметки по стороне деформации, анамнезу, положению во сне).",
+            "title": "Notes"
+          },
+          "side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right",
+                  "both"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Сторона патологии / заметок (левое/правое пациента: 'left' — левая сторона пациента, 'right' — правая сторона пациента, 'both' — обе стороны).",
+            "title": "Side"
+          }
+        },
+        "required": [
+          "anonymized_identifier",
+          "id",
+          "created_at"
+        ],
+        "title": "PatientRead",
+        "type": "object"
+      },
+      "ProjectCreate": {
+        "description": "Тело запроса на создание проекта (POST /projects).\n\nПроект шлема создаётся на основе уже загруженного и провалидированного скана головы.",
+        "properties": {
+          "current_step": {
+            "default": 1,
+            "description": "Текущий активный шаг мастера проектирования (1-6).",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Current Step",
+            "type": "integer"
+          },
+          "patient_id": {
+            "description": "Пациент, для которого создаётся проект.",
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "product_type": {
+            "default": "cranial_helmet",
+            "description": "Тип продукта (на платформе — краниальные шлемы 'cranial_helmet').",
+            "title": "Product Type",
+            "type": "string"
+          },
+          "scan_id": {
+            "description": "Скан, на основе которого ведётся проектирование шлема.",
+            "format": "uuid",
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "workflow_state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Промежуточный прогресс мастера проектирования шлема.",
+            "title": "Workflow State"
+          }
+        },
+        "required": [
+          "patient_id",
+          "scan_id"
+        ],
+        "title": "ProjectCreate",
+        "type": "object"
+      },
+      "ProjectList": {
+        "description": "Ответ API при получении списка проектов (GET /projects).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "ProjectList",
+        "type": "object"
+      },
+      "ProjectRead": {
+        "description": "Ответ API при чтении проекта (GET /projects/{id}).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_step": {
+            "default": 1,
+            "description": "Текущий сохранённый шаг моделирования шлема.",
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Current Step",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "product_type": {
+            "default": "cranial_helmet",
+            "title": "Product Type",
+            "type": "string"
+          },
+          "scan_id": {
+            "format": "uuid",
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "scan_validation_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scan Validation Status"
+          },
+          "status": {
+            "default": "in_progress",
+            "enum": [
+              "in_progress",
+              "exported",
+              "manufactured"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Данные состояния шагов мастера.",
+            "title": "Workflow State"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "scan_id",
+          "created_at"
+        ],
+        "title": "ProjectRead",
+        "type": "object"
+      },
+      "ProjectUpdate": {
+        "additionalProperties": false,
+        "description": "Тело запроса на обновление проекта (PATCH /projects/{id}).\n\nШаг мастера и признаки готовности клиент не меняет: шаг сохраняет\nPOST /projects/{id}/workflow/check-step, факты — серверные операции (BL-01).\nЛишние поля (current_step, workflow_state) отклоняются с HTTP 422.",
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in_progress",
+                  "exported",
+                  "manufactured"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Статус жизненного цикла проекта.",
+            "title": "Status"
+          }
+        },
+        "title": "ProjectUpdate",
+        "type": "object"
+      },
+      "ProjectVersionRead": {
+        "description": "Краткое представление версии проекта (для TrimLinesPanel).",
+        "properties": {
+          "author_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Type"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mesh_url": {
+            "title": "Mesh Url",
+            "type": "string"
+          },
+          "parent_version_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version Id"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "mesh_url",
+          "created_at"
+        ],
+        "title": "ProjectVersionRead",
+        "type": "object"
+      },
+      "ScanCreate": {
+        "description": "Тело запроса на регистрацию метаданных скана (POST /scans).\n\nДля шлемов: скан головы выполняется напрямую (без гипсовых слепков),\nпоэтому поле scan_source зафиксирует технологию съёмки для будущей аналитики.\nСам файл к этому моменту уже загружен в Storage — этот эндпойнт\nтолько регистрирует метаданные и связывает файл с пациентом.",
+        "properties": {
+          "file_format": {
+            "description": "Формат файла скана.",
+            "enum": [
+              "stl",
+              "obj",
+              "ply"
+            ],
+            "title": "File Format",
+            "type": "string"
+          },
+          "file_url": {
+            "description": "Ключ объекта в бакете scan-files: clinics/<clinic_id>/….<stl|obj|ply>.",
+            "title": "File Url",
+            "type": "string"
+          },
+          "patient_id": {
+            "description": "Пациент, которому принадлежит скан.",
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "scan_source": {
+            "default": "patient_direct",
+            "description": "Технология съёмки: 'patient_direct' — предварительный прямой скан, 'structured_light' — структурированный свет, 'photogrammetry' — фотограмметрия. Инверсия слепка не требуется — голову сканируют напрямую.",
+            "enum": [
+              "patient_direct",
+              "structured_light",
+              "photogrammetry"
+            ],
+            "title": "Scan Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "file_url",
+          "file_format"
+        ],
+        "title": "ScanCreate",
+        "type": "object"
+      },
+      "ScanRead": {
+        "description": "Ответ API при чтении скана (GET /scans/{id}).",
+        "properties": {
+          "file_format": {
+            "enum": [
+              "stl",
+              "obj",
+              "ply"
+            ],
+            "title": "File Format",
+            "type": "string"
+          },
+          "file_url": {
+            "title": "File Url",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "format": "uuid",
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "preview_face_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Face Count"
+          },
+          "preview_mesh_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Mesh Url"
+          },
+          "scan_source": {
+            "title": "Scan Source",
+            "type": "string"
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          },
+          "uploaded_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By"
+          },
+          "validation_errors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validation Errors"
+          },
+          "validation_status": {
+            "default": "pending",
+            "enum": [
+              "pending",
+              "valid",
+              "invalid"
+            ],
+            "title": "Validation Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "patient_id",
+          "file_url",
+          "file_format",
+          "scan_source",
+          "uploaded_at"
+        ],
+        "title": "ScanRead",
+        "type": "object"
+      },
+      "SmoothingRequest": {
+        "properties": {
+          "center_point": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Center Point",
+            "type": "array"
+          },
+          "intensity": {
+            "default": 0.5,
+            "title": "Intensity",
+            "type": "number"
+          },
+          "iterations": {
+            "default": 3,
+            "title": "Iterations",
+            "type": "integer"
+          },
+          "radius": {
+            "default": 15.0,
+            "title": "Radius",
+            "type": "number"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "version_id": {
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "version_id",
+          "center_point"
+        ],
+        "title": "SmoothingRequest",
+        "type": "object"
+      },
+      "TrimLineCreate": {
+        "description": "Тело запроса на сохранение линии обрезки (POST /trim-lines).",
+        "properties": {
+          "anchor_points": {
+            "description": "Опорные точки кривой в 3D-пространстве (список [x, y, z]).",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Anchor Points",
+            "type": "array"
+          },
+          "curve_points": {
+            "description": "Интерполированные точки кривой в 3D-пространстве (список [x, y, z]).",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Curve Points",
+            "type": "array"
+          },
+          "line_type": {
+            "description": "Тип линии: 'forehead' — лобный край, 'ear_cutout' — вырез под ухо, 'lower_edge' — нижний край шлема.",
+            "enum": [
+              "forehead",
+              "ear_cutout",
+              "lower_edge"
+            ],
+            "title": "Line Type",
+            "type": "string"
+          },
+          "version_id": {
+            "description": "ID версии проекта, к которой привязана линия.",
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version_id",
+          "line_type",
+          "anchor_points",
+          "curve_points"
+        ],
+        "title": "TrimLineCreate",
+        "type": "object"
+      },
+      "TrimLineRead": {
+        "description": "Ответ API при чтении линии обрезки.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "geometry_data": {
+            "additionalProperties": true,
+            "title": "Geometry Data",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "line_type": {
+            "enum": [
+              "forehead",
+              "ear_cutout",
+              "lower_edge"
+            ],
+            "title": "Line Type",
+            "type": "string"
+          },
+          "version_id": {
+            "format": "uuid",
+            "title": "Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version_id",
+          "line_type",
+          "geometry_data"
+        ],
+        "title": "TrimLineRead",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "VersionMeshUrl": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "file_format": {
+            "title": "File Format",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_in",
+          "file_format"
+        ],
+        "title": "VersionMeshUrl",
+        "type": "object"
+      },
+      "WorkflowFacts": {
+        "properties": {
+          "asymmetry_calculated": {
+            "title": "Asymmetry Calculated",
+            "type": "boolean"
+          },
+          "correction_done": {
+            "title": "Correction Done",
+            "type": "boolean"
+          },
+          "current_step": {
+            "title": "Current Step",
+            "type": "integer"
+          },
+          "landmarks_confirmed": {
+            "title": "Landmarks Confirmed",
+            "type": "boolean"
+          },
+          "shell_done": {
+            "title": "Shell Done",
+            "type": "boolean"
+          },
+          "working_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Working Version Id"
+          }
+        },
+        "required": [
+          "current_step",
+          "landmarks_confirmed",
+          "asymmetry_calculated",
+          "correction_done",
+          "shell_done"
+        ],
+        "title": "WorkflowFacts",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "Backend API для платформы проектирования jude",
+    "title": "Jude API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/clinics/me/protocol": {
+      "get": {
+        "description": "Параметры расчёта и пороги клиники; порогов нет — классификация не показывается.",
+        "operationId": "read_protocol_clinics_me_protocol_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicProtocol"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Protocol",
+        "tags": [
+          "clinics"
+        ]
+      },
+      "put": {
+        "description": "Заменить протокол целиком; версия увеличивается.",
+        "operationId": "replace_protocol_clinics_me_protocol_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClinicProtocolUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicProtocol"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Protocol",
+        "tags": [
+          "clinics"
+        ]
+      }
+    },
+    "/geometry/apply-smoothing": {
+      "post": {
+        "description": "Применяет локальную коррекцию объёма шлема в зоне вокруг указанной 3D-точки,\nзатем сохраняет результат как новую версию проекта.\n\nЛогика шлема:\n- В плоских зонах (недостаточный зазор для роста) — добавляем объём (сглаживание\n  выравнивает наружу, увеличивая внутренний зазор).\n- В выступающих зонах (высокое давление) — убираем объём (сглаживание\n  приближает поверхность к оси).\n\nПараметры:\n- scan_id:      UUID скана (из таблицы scans)\n- version_id:   UUID родительской версии (parent_version_id)\n- center_point: [x, y, z] — точка центра зоны коррекции\n- radius:       радиус зоны (мм). 15 мм — инженерный ориентир, не провалидирован\n- intensity:    сила коррекции [0, 1]\n- iterations:   число итераций\n\nВозвращает:\n    {\"new_mesh_url\": str, \"center_vertex_idx\": int, \"vertices_moved\": int}",
+        "operationId": "apply_smoothing_endpoint_geometry_apply_smoothing_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmoothingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply Smoothing Endpoint",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/geometry/asymmetry-map": {
+      "post": {
+        "description": "Вычисляет карту асимметрии головы — подписанное расстояние (мм) до\nзеркально отражённой поверхности для каждой вершины скана.\n\nТребует заранее сохранённых анатомических ориентиров (PUT /scans/{id}/landmarks).\nЕсли метки не найдены, возвращает HTTP 422 с понятным сообщением.\n\nТело запроса:\n  - scan_id:       UUID скана.\n  - threshold_mm:  порог значимой асимметрии (мм). По умолчанию 3 мм.\n                   Уточнить у клиники перед клиническим использованием.\n\nОтвет:\n  - values:                 list[float]  — подписанное расстояние (мм) в раскладке\n                                           вершин viewer: STL/OBJ — по углу грани,\n                                           PLY — по вершине файла (см. value_layout).\n  - min, max:               float        — диапазон подписанных значений.\n  - mean_abs:               float        — средняя абсолютная асимметрия.\n  - percent_over_threshold: float        — % вершин с |δ| > threshold_mm.\n  - threshold_mm:           float        — использованный порог.\n  - vertex_count:           int          — число значений (= вершин в viewer).\n  - value_layout:           str          — \"per_face_corner\" | \"per_vertex\".",
+        "operationId": "asymmetry_map_endpoint_geometry_asymmetry_map_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AsymmetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Asymmetry Map Endpoint",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/geometry/convert-units": {
+      "post": {
+        "description": "Применяет конвертацию единиц к скану, сохраняет результат как новую версию.\n\n- Принимает подтверждённые единицы от пользователя (confirmed_units).\n- Исходный скан не изменяется; новая версия в мм сохраняется через save_mesh_as_new_version.\n- Возвращает URL новой версии для дальнейшего анализа.",
+        "operationId": "convert_units_endpoint_geometry_convert_units_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConvertUnitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConvertUnitsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Convert Units Endpoint",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/geometry/detect-units": {
+      "post": {
+        "description": "Анализирует bbox скана и определяет единицы (m / cm / mm).\n\nФронтенд показывает результат пользователю для подтверждения, затем\nвызывает POST /geometry/convert-units.\n\nПравило: проверки выполняет бэкенд; фронтенд только показывает.",
+        "operationId": "detect_units_endpoint_geometry_detect_units_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetectUnitsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetectUnitsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Detect Units Endpoint",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/geometry/geodesic-curve": {
+      "post": {
+        "description": "Строит геодезическую кривую по поверхности скана через опорные 3D-точки.\n\nИспользуется для разметки trim-линий шлема: вырезы под уши, передний проём, нижний край.\n\n- scan_id: UUID скана (из таблицы scans).\n- click_points: список точек [[x,y,z], ...], минимум 2.\n\nВозвращает {\"curve_points\": [[x,y,z], ...]} — координаты кривой на поверхности.\n\nВычисление выполняется в thread pool (не блокирует event loop) с таймаутом\nsettings.geodesic_timeout_sec секунд (по умолчанию 25). При превышении — HTTP 504.\n(docs/blockers.md GEO-001)",
+        "operationId": "geodesic_curve_endpoint_geometry_geodesic_curve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeodesicCurveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Geodesic Curve Endpoint",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/geometry/head-metrics": {
+      "post": {
+        "description": "Вычисляет метрики поперечного сечения головы на уровне h_slice:\n  - slice_height_mm: уровень горизонтального сечения z (мм)\n  - width_mm:        ширина головы (влево-вправо вдоль оси X, мм)\n  - length_mm:       длина головы (вперёд-назад вдоль оси Y, мм)\n  - cephalic_index:  цефалический индекс CI = (ширина / длина) * 100 %\n  - circumference_mm: окружность головы (периметр контура, мм)\n  - diag_a_mm, diag_b_mm: длины диагоналей под углом ±diag_angle от оси Y (мм)\n  - cva_mm:          разница диагоналей |A - B| (CVA, мм)\n  - cvai_percent:    индекс асимметрии свода черепа |A - B| / min(A, B) * 100 (CVAI, %)\n  - longer_diagonal, shorter_diagonal: более длинная и короткая диагональ\n  - asymmetry_direction: клинически понятное направление асимметрии (какая сторона уплощена/срезана)\n  - diag_points:     координаты центра и концов диагоналей для отрисовки\n  - contour:         замкнутый 2D-контур [[x, y], ...] для визуализации\n\nЕсли h_slice не задан, уровень определяется автоматически в диапазоне [z_min, z_max]\nкак высота максимального периметра.\n\nТребует заранее сохранённых ориентиров (PUT /scans/{id}/landmarks).",
+        "operationId": "head_metrics_endpoint_geometry_head_metrics_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeadMetricsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadMetricsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Head Metrics Endpoint",
+        "tags": [
+          "geometry"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health Check Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Check",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/me": {
+      "get": {
+        "description": "Текущий пользователь и его клиника (None — пользователь не привязан к клинике).",
+        "operationId": "read_me_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Me",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/patients": {
+      "get": {
+        "description": "Список пациентов клиники с пагинацией и автоматическим расчётом возраста.",
+        "operationId": "list_patients_patients_get",
+        "parameters": [
+          {
+            "description": "Размер страницы.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "description": "Размер страницы.",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Смещение от начала списка.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Смещение от начала списка.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Patients",
+        "tags": [
+          "patients"
+        ]
+      },
+      "post": {
+        "description": "Создать карточку пациента-младенца в клинике текущего пользователя.",
+        "operationId": "create_patient_patients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Patient",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{patient_id}": {
+      "get": {
+        "description": "Получить карточку пациента по id.",
+        "operationId": "get_patient_patients__patient_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Patient",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{patient_id}/measurements": {
+      "get": {
+        "description": "Измерения пациента, новые сначала; используется для динамики CI и CVAI.",
+        "operationId": "list_measurements_patients__patient_id__measurements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Patient Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Размер страницы.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Размер страницы.",
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Смещение от начала списка.",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Смещение от начала списка.",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadMeasurementList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "История измерений черепа пациента",
+        "tags": [
+          "head_measurements"
+        ]
+      }
+    },
+    "/projects": {
+      "get": {
+        "description": "Список проектов, опционально отфильтрованных по patient_id.",
+        "operationId": "list_projects_projects_get",
+        "parameters": [
+          {
+            "description": "Фильтр: вернуть только проекты указанного пациента.",
+            "in": "query",
+            "name": "patient_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Фильтр: вернуть только проекты указанного пациента.",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Projects",
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Создать проект краниального шлема (вместе с корневой версией — исходным сканом).",
+        "operationId": "create_project_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}": {
+      "get": {
+        "description": "Получить проект по id.",
+        "operationId": "get_project_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Project",
+        "tags": [
+          "projects"
+        ]
+      },
+      "patch": {
+        "description": "Обновить проект (включая current_step и workflow_state).",
+        "operationId": "update_project_projects__project_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/versions": {
+      "get": {
+        "description": "Получить список версий проекта, отсортированных по дате создания.",
+        "operationId": "get_project_versions_projects__project_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectVersionRead"
+                  },
+                  "title": "Response Get Project Versions Projects  Project Id  Versions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Project Versions",
+        "tags": [
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Вернуть корневую версию проекта (создать из исходного скана, если её нет).",
+        "operationId": "create_initial_project_version_projects__project_id__versions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectVersionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Initial Project Version",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/versions/{version_id}/mesh": {
+      "get": {
+        "description": "Подписанная ссылка на mesh версии для viewer (действует MESH_URL_TTL_SEC секунд).\n\nВерсия ищется через клиент пользователя (RLS); ссылку подписывает service role,\nпотому что производные mesh (processed/…) недоступны пользователям напрямую.",
+        "operationId": "get_version_mesh_url_projects__project_id__versions__version_id__mesh_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionMeshUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Version Mesh Url",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/workflow": {
+      "get": {
+        "operationId": "get_workflow_projects__project_id__workflow_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowFacts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Признаки готовности шагов мастера шлема",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/projects/{project_id}/workflow/check-step": {
+      "post": {
+        "description": "- **Заблокировано** (HTTP 422): не выполнено условие шага; ответ содержит\n  `blocked_by_step` и `message`.\n- **Требует подтверждения** (HTTP 200, `requires_confirmation=True`):\n  шаг не изменён; повторите запрос с `confirmed=True`.\n- **Выполнено** (HTTP 200): шаг сохранён на сервере, `current_step = target_step`.",
+        "operationId": "check_step_projects__project_id__workflow_check_step_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckStepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckStepResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Проверить и выполнить переход на шаг мастера шлема",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/projects/{project_id}/workflow/confirm-correction": {
+      "post": {
+        "description": "HTTP 422, если карта асимметрии для текущих ориентиров не рассчитана.",
+        "operationId": "confirm_correction_endpoint_projects__project_id__workflow_confirm_correction_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowFacts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Подтвердить коррекцию рабочей версии",
+        "tags": [
+          "workflow"
+        ]
+      }
+    },
+    "/projects/{project_id}/zones": {
+      "get": {
+        "description": "Получить список зон головы для проекта.",
+        "operationId": "get_project_zones_projects__project_id__zones_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeadZoneRead"
+                  },
+                  "title": "Response Get Project Zones Projects  Project Id  Zones Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Project Zones",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/zones/default": {
+      "post": {
+        "description": "Инициализировать 6 зон головы по умолчанию для рабочей версии проекта.\nБез ориентиров — HTTP 422 (ValidationError, общий обработчик).",
+        "operationId": "init_project_default_zones_projects__project_id__zones_default_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HeadZoneRead"
+                  },
+                  "title": "Response Init Project Default Zones Projects  Project Id  Zones Default Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Init Project Default Zones",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/scans": {
+      "post": {
+        "description": "Зарегистрировать скан. Файл должен лежать в папке клиники пользователя.",
+        "operationId": "create_scan_scans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Scan",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/scans/{scan_id}": {
+      "get": {
+        "description": "Получить метаданные и статус валидации скана по id.",
+        "operationId": "get_scan_scans__scan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Scan",
+        "tags": [
+          "scans"
+        ]
+      }
+    },
+    "/scans/{scan_id}/landmarks": {
+      "get": {
+        "description": "Ориентиры, сохранённые до перехода на версии (version_id IS NULL).\nНовые метки сохраняются через PUT /versions/{version_id}/landmarks.\nHTTP 404 если скан не существует или таких меток нет.",
+        "operationId": "get_landmarks_scans__scan_id__landmarks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Унаследованные ориентиры уровня скана (только чтение)",
+        "tags": [
+          "landmarks"
+        ]
+      }
+    },
+    "/trim-lines": {
+      "post": {
+        "description": "Сохранить линию обрезки (forehead, ear_cutout, lower_edge) версии проекта.",
+        "operationId": "save_trim_line_trim_lines_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrimLineCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrimLineRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Trim Line",
+        "tags": [
+          "trim-lines"
+        ]
+      }
+    },
+    "/trim-lines/{version_id}": {
+      "get": {
+        "description": "Все линии обрезки версии (пустой список, если ещё не размечены).",
+        "operationId": "get_trim_lines_trim_lines__version_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrimLineRead"
+                  },
+                  "title": "Response Get Trim Lines Trim Lines  Version Id  Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Trim Lines",
+        "tags": [
+          "trim-lines"
+        ]
+      }
+    },
+    "/versions/{version_id}/landmarks": {
+      "get": {
+        "description": "HTTP 404, если версия недоступна или метки ещё не расставлены.",
+        "operationId": "get_version_landmarks_versions__version_id__landmarks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Получить анатомические ориентиры версии проекта",
+        "tags": [
+          "landmarks"
+        ]
+      },
+      "put": {
+        "description": "Сохраняет или обновляет анатомические ориентиры версии проекта.\n\nТри точки обязательны:\n- **nasion** — насион (кончик носа / точка переносицы)\n- **tragus_left** — козелок левого уха\n- **tragus_right** — козелок правого уха\n\nКоординаты — конечные числа [x, y, z] в системе координат файла mesh версии.\nНа версию приходится одна запись (UNIQUE version_id): повторный вызов обновляет её.",
+        "operationId": "upsert_version_landmarks_versions__version_id__landmarks_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LandmarkUpsert"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LandmarkRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Сохранить анатомические ориентиры версии проекта (upsert)",
+        "tags": [
+          "landmarks"
+        ]
+      }
+    },
+    "/versions/{version_id}/measurements": {
+      "post": {
+        "description": "Считает метрики по mesh и ориентирам версии и сохраняет их в историю пациента.",
+        "operationId": "create_measurement_versions__version_id__measurements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasurementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadMeasurementRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Рассчитать и сохранить измерение черепа по версии проекта",
+        "tags": [
+          "head_measurements"
+        ]
+      }
+    }
+  }
+}

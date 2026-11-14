@@ -1,0 +1,92 @@
+name: Integration & E2E
+
+# Локальный Supabase в Docker: миграции применяются с нуля, затем
+# RLS/GRANT-тесты, API-сценарии и Playwright e2e (S1, S2, S3).
+on:
+  push:
+  pull_request:
+
+jobs:
+  supabase-stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.109.1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements*.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Start local Supabase (applies all migrations)
+        run: >
+          supabase start
+          -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,mailpit,postgres-meta
+
+      - name: Migration lint (plpgsql_check)
+        run: supabase db lint --level error
+
+      - name: Export local Supabase keys
+        run: |
+          supabase status -o env \
+            | grep -E '^(API_URL|DB_URL|ANON_KEY|SERVICE_ROLE_KEY)=' \
+            | sed 's/"//g' >> "$GITHUB_ENV"
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Integration tests (RLS, grants, API flow)
+        working-directory: backend
+        env:
+          SUPABASE_DB_URL: ${{ env.DB_URL }}
+          SUPABASE_URL: ${{ env.API_URL }}
+          SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: python -m pytest tests/integration -q --tb=short
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Build frontend for e2e
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+        run: npm run build
+
+      - name: Playwright e2e (S1, S2, S3)
+        working-directory: frontend
+        env:
+          CI: "1"
+          E2E_SUPABASE_URL: ${{ env.API_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ env.ANON_KEY }}
+          E2E_SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
