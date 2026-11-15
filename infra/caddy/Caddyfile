@@ -1,0 +1,18 @@
+# C0 reverse proxy, dev profile: same-origin /api routing (IDR-07).
+# TLS >= 1.2 and the upload size cap are added for staging/pilot in XC-FND-07.
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	handle /healthz {
+		respond "ok" 200
+	}
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+}

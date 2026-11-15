@@ -1,0 +1,11 @@
+[project]
+name = "jude-kernel"
+version = "0.0.0"
+description = "Jude geometry kernel: pure, deterministic functions (no I/O, clock or randomness)."
+requires-python = "==3.12.*"
+# Numeric dependencies (numpy, scipy, numba) are added with the kernel contracts (XC-FND-12).
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.10.6,<0.11"]
+build-backend = "uv_build"

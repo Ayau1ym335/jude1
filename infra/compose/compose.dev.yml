@@ -1,0 +1,61 @@
+# Local development stack (REPOSITORY_STRUCTURE_v1.0 §5 "dev"): synthetic data only.
+# Only the proxy is published, on 127.0.0.1. Paths are relative to this file.
+x-health: &health
+  interval: 5s
+  timeout: 3s
+  start_period: 10s
+  retries: 12
+
+services:
+  proxy:
+    image: caddy:2.11.9-alpine
+    ports:
+      - "127.0.0.1:${JUDE_HTTP_PORT:-8080}:80"
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+
+  web:
+    build: { context: ../.., dockerfile: infra/docker/web.Dockerfile }
+    image: jude/web:dev
+
+  api:
+    build: { context: ../.., dockerfile: infra/docker/api.Dockerfile }
+    image: jude/api:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage: { condition: service_healthy }
+
+  worker:
+    build: { context: ../.., dockerfile: infra/docker/worker.Dockerfile }
+    image: jude/worker:dev
+    depends_on:
+      postgres: { condition: service_healthy }
+      storage: { condition: service_healthy }
+
+  postgres:
+    image: postgres:17.12-alpine
+    environment:
+      POSTGRES_DB: jude
+      # Dev only: the port is not published; roles and passwords arrive with XC-FND-05.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      <<: *health
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "jude"]
+
+  # S3-compatible storage fake for the IF-04 Supabase Storage adapter (moto, Apache-2.0).
+  storage:
+    image: motoserver/moto:5.2.5
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/moto-api/', timeout=2)"]
+
+volumes:
+  pgdata:

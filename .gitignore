@@ -16,7 +16,7 @@ __pycache__/
 /venv/
 .venv/
 backend/.venv/
-env/
+/env/
 build/
 develop-eggs/
 dist/
@@ -66,3 +66,7 @@ data/
 # OS files
 .DS_Store
 Thumbs.db
+
+# v1 monorepo (XC-FND-02)
+*.tsbuildinfo
+apps/web/next-env.d.ts

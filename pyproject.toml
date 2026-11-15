@@ -1,0 +1,32 @@
+# uv workspace root (REPOSITORY_STRUCTURE_v1.0 §2, IDR-09). Virtual: holds dev tooling only.
+[project]
+name = "jude"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "httpx2==2.16.0",
+    "pytest==9.2.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/kernel", "services/api", "services/worker", "tools"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=importlib -ra"
+testpaths = [
+    "packages/kernel/tests",
+    "services/api/tests",
+    "services/worker/tests",
+    "tests/system",
+]
+markers = [
+    "req(id): requirement ID covered by the test",
+    "fn(id): function ID covered by the test",
+    "tc(id): test-case ID",
+]

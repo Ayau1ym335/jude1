@@ -6,6 +6,54 @@
 
 Результаты расчётов — ориентировочные значения, а не клинический вывод.
 
+## Монорепозиторий v1 (в разработке)
+
+Новая архитектура строится по [плану реализации](docs/plan/IMPLEMENTATION_PLAN_v1.0.md) в структуре [REPOSITORY_STRUCTURE_v1.0](docs/plan/REPOSITORY_STRUCTURE_v1.0.md). Каталоги `backend/`, `frontend/`, `supabase/` — прототип, описанный ниже; v1 его не использует. Правила разработки — [CLAUDE.md](CLAUDE.md) и [DEVELOPMENT_STANDARDS](docs/plan/DEVELOPMENT_STANDARDS_v1.0.md).
+
+| Каталог | Содержимое |
+|---|---|
+| `apps/web` | C1/C2: Next.js UI и three.js-вьюер (TypeScript, pnpm) |
+| `services/api` | C3: доменный API на FastAPI (`jude_api`), все маршруты под `/api/v1` |
+| `services/worker` | C4: геометрический worker (`jude_worker`) |
+| `packages/kernel` | Геометрическое ядро `jude_kernel`: чистые детерминированные функции, K01–K09 |
+| `packages/contracts`, `packages/ts-client` | OpenAPI, JSON Schema, форматы; сгенерированный TS-клиент |
+| `tests/` | Межпакетные наборы: фикстуры, геометрия, golden, oracle, system, security, performance |
+| `infra/` | Dockerfile'ы, compose, Caddy, SQL для Supabase |
+| `tools/`, `scripts/`, `config/` | Инструменты разработки, dev/ops-скрипты, test-only конфигурация и `.env.example` |
+
+**Быстрый старт.** Нужны Docker (Compose ≥ 2.20), [uv](https://docs.astral.sh/uv/) 0.10, Python 3.12, Node.js 26 LTS (локально ≥ 24), pnpm 12 и [just](https://just.systems) (необязательно: `uvx --from rust-just just`).
+
+```bash
+docker compose up --build --wait   # или: just up
+# http://127.0.0.1:8080 — порт меняется переменной JUDE_HTTP_PORT (config/env/.env.example)
+```
+
+Стек dev: `proxy` (Caddy, единственный опубликованный порт на 127.0.0.1), `web`, `api`, `worker`, `postgres` (PostgreSQL 17), `storage` (S3-совместимый фейк moto для адаптера IF-04). Только синтетические данные.
+
+| Сервис | Эндпоинт здоровья | Где проверяется |
+|---|---|---|
+| proxy | `GET /healthz` | через прокси и healthcheck контейнера |
+| api | `GET /api/v1/health` | через прокси и healthcheck контейнера |
+| web | `GET /healthz` (внутри), `GET /` через прокси | healthcheck контейнера, smoke |
+| worker | `GET :8001/healthz` (внутри) | healthcheck контейнера |
+| postgres, storage | `pg_isready`, `/moto-api/` | healthcheck контейнера |
+
+Команды `just`:
+
+| Команда | Что делает |
+|---|---|
+| `just bootstrap` | `uv sync --all-packages` и `pnpm install` |
+| `just up` | Собирает образы и поднимает стек, ждёт healthy всех сервисов |
+| `just down [--volumes]` | Останавливает стек (`--volumes` удаляет локальную БД) |
+| `just logs [сервис…]` | Логи сервисов |
+| `just smoke` | Проверяет эндпоинты здоровья через прокси (`scripts/dev/smoke.py`) |
+| `just test` | Python-тесты (`uv run pytest`) |
+| `just lint` | Проверка compose-конфигурации и `tsc` для web; ruff, mypy, eslint, import-linter — в XC-FND-04 |
+
+CI: задача `smoke` в [.github/workflows/ci.yml](.github/workflows/ci.yml) запускает тесты, поднимает стек с `--wait` и прогоняет `scripts/dev/smoke.py`.
+
+На Windows, если `docker compose build` падает с `additional privileges requested: --allow=fs.read=…`, запускайте команду из каталога с заглавной буквой диска (`C:\…`, а не `c:\…`): buildx сравнивает пути с учётом регистра.
+
 ## Что умеет система
 
 | Шаг | Возможности | Состояние |

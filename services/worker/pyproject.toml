@@ -1,0 +1,13 @@
+[project]
+name = "jude-worker"
+version = "0.0.0"
+description = "Jude geometry worker (C4): job runner around jude_kernel."
+requires-python = "==3.12.*"
+dependencies = ["jude-kernel"]
+
+[tool.uv.sources]
+jude-kernel = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.10.6,<0.11"]
+build-backend = "uv_build"

@@ -1,0 +1,4 @@
+# `docker compose up` entry point; the dev stack lives in infra/compose/compose.dev.yml.
+name: jude
+include:
+  - infra/compose/compose.dev.yml

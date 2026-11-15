@@ -1,0 +1,6 @@
+{
+  "name": "@jude/ts-client",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generated TypeScript client for /api/v1 (openapi-typescript, XC-FND-06). Never edited by hand."
+}

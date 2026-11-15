@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/.venv
+**/__pycache__
+**/*.tsbuildinfo
+.git
+.pytest_cache
+.ruff_cache
+venv
+backend
+frontend
+supabase
+data
+design components
+docs

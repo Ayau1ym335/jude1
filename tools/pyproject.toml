@@ -1,0 +1,9 @@
+# Developer tooling (not shipped): trace, lint_wording, soup, fixtures_gen.
+[project]
+name = "jude-tools"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = []
+
+[tool.uv]
+package = false
