@@ -61,6 +61,14 @@ Test fixtures that insert rows must create the account first. The integration co
 
 Violations raise SQLSTATE `P0001` with the prefix `ILLEGAL_STATE`.
 
+
+### Case integrity hold (`0008_case_integrity_hold`, TSK-BLB-02-A)
+
+When a blob of a case is missing from storage or fails its hash check, FN-BLB-02 sets the case read-only:
+- **Columns** `clinical."case".integrity_hold_at` (UTC) and `integrity_hold_sha` (the missing blob). A CHECK keeps the two set together or not at all.
+- **Effect:** `authz.ensure_case_writable` refuses changes with 409 `CASE_INTEGRITY_HOLD`, as it refuses archived cases with `CASE_ARCHIVED`. Reads stay allowed.
+- **Recording:** each linked case gets a `blob.integrity_failed` audit event, committed with the hold.
+- **Lifting a hold** is an administrative action of a later task.
 ### Idempotency replay (`0006_idempotency_replay`, TSK-API-01-A)
 
 `ops.idempotency_key` gains two columns:

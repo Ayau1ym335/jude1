@@ -22,7 +22,7 @@ A new meaning gets a new code, and adding codes stays possible. A Russian messag
 
 At the freeze the catalogue held 107 codes; the decisions recorded below are part of what was signed off.
 
-## Contents: 107 codes
+## Contents: 108 codes
 
 The codes come from two sources, plus platform codes and codes added by later tasks:
 
@@ -34,14 +34,15 @@ The codes come from two sources, plus platform codes and codes added by later ta
   - `IDEMPOTENCY_KEY_REUSED` and `IF_MATCH_REQUIRED`, introduced by TSK-API-01-A (see the decisions below).
 - **Three job-result codes** of TSK-JOB-02-J: `JOB_HANDLER_ERROR`, `JOB_LEASE_EXPIRED`, `JOB_TYPE_UNKNOWN`.
 - **Two codes of kernel tasks:** `EXTENSION_MISMATCH` (warning, TSK-KIO-01-K) and `TRANSFORM_NOT_RIGID` (kernel, TSK-KFR-03-K).
+- **One code added after the freeze** (additions are allowed): `CASE_INTEGRITY_HOLD` (409, R1, TSK-BLB-02-A). It refuses changes to a case whose blob went missing (FN-BLB-02: "case set read-only").
 
-That is 95 + 1 + 6 + 3 + 2 = 107.
+That is 95 + 1 + 6 + 3 + 2 + 1 = 108.
 
 Each entry has a `kind`:
 
 | kind | Count | How it reaches the user | `http_status` |
 |---|---|---|---|
-| `refusal` | 76 | Top-level DS-24 error of a refused request; `ApiError` accepts only these | 4xx/5xx |
+| `refusal` | 77 | Top-level DS-24 error of a refused request; `ApiError` accepts only these | 4xx/5xx |
 | `kernel` | 15 | `reason_code` of a rejected op (OpResult, EH-KRN); shown in job results and as `gates[]` entries | none |
 | `job` | 8 | Reason of a failed job (EH-JOB) | none |
 | `measurement` | 3 | Reason of a `NOT_COMPUTED` measurement | none |
@@ -64,7 +65,7 @@ The DS-24 envelope carries the target as `step`, both at top level and on each `
 ## HTTP statuses
 
 - **`FS`, 53 codes:** the status is stated in the specification, for example `409 GATE_BLOCKED` or `CATEGORY_REQUIRED (422)`.
-- **R1 (state gate → 409), 16 codes.** The request is valid, but the object is not in a state that allows the action:
+- **R1 (state gate → 409), 17 codes.** The request is valid, but the object is not in a state that allows the action:
   - the frame, units or association are not confirmed;
   - the version is not saved or not a draft;
   - the approval, prescription or checklist is missing;

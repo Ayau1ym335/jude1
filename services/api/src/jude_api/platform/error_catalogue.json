@@ -100,6 +100,15 @@
         "FN-SCN-04"
       ]
     },
+    "CASE_INTEGRITY_HOLD": {
+      "http_status": 409,
+      "kind": "refusal",
+      "http_source": "R1 (state gate -> 409)",
+      "message_key": "error.case_integrity_hold",
+      "sources": [
+        "FN-BLB-02 (TSK-BLB-02-A, case set read-only)"
+      ]
+    },
     "CATEGORY_REQUIRED": {
       "http_status": 422,
       "kind": "refusal",
