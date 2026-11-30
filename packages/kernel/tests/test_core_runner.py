@@ -180,6 +180,6 @@ def test_registry_rejects_duplicates_and_bad_specs() -> None:
         spec(op_identity, type_="Bad-Type")
 
 
-def test_shipped_registry_is_immutable_and_empty_until_ops_land() -> None:
-    assert len(REGISTRY) == 0
+def test_shipped_registry_is_immutable_and_holds_the_landed_ops() -> None:
+    assert [(s.type, s.version) for s in REGISTRY] == [("units.to_mm", 1)]
     assert not hasattr(REGISTRY, "register")
