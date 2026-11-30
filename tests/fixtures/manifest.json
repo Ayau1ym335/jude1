@@ -681,6 +681,29 @@
       "truth": "T3/ghost_layer.json",
       "truth_sha256": "a1ea46ac71006389820411f2f0a57ef8e72c25b2b13aa64198182f06608660d5"
     },
+    "T3/ghost_layer_crossing": {
+      "files": {
+        "mesh.jarr": {
+          "bytes": 15656,
+          "committed": true,
+          "path": "T3/ghost_layer_crossing/mesh.jarr",
+          "sha256": "f3ec1a0005f959444ff6f32201dbfda9df171479895cf3f9a0d78f9e09c4020f"
+        },
+        "mesh.stl": {
+          "bytes": 32084,
+          "committed": true,
+          "path": "T3/ghost_layer_crossing/mesh.stl",
+          "sha256": "99134e048fd8164580dce58e0f97039e52c1361eba5a01b1e9dbf435b02b8da7"
+        }
+      },
+      "params": {
+        "base_level": 2
+      },
+      "seed": 3003,
+      "set": "T3",
+      "truth": "T3/ghost_layer_crossing.json",
+      "truth_sha256": "7b9a0e6b7ff6cf3b8bfb360d09238809e8b6ddad0027a68aa66786b35e98bad6"
+    },
     "T3/hole_one_ring": {
       "files": {
         "mesh.jarr": {
@@ -779,13 +802,13 @@
           "bytes": 7928,
           "committed": true,
           "path": "T3/self_intersection/mesh.jarr",
-          "sha256": "92e6701ea308218080a7d93b5d83caa98bf1f43c47c580afd4bcf8b336238ed2"
+          "sha256": "687292f83c56dca1621c13be6c81b862fc90e032894d2e98484088f6396ff879"
         },
         "mesh.stl": {
           "bytes": 16084,
           "committed": true,
           "path": "T3/self_intersection/mesh.stl",
-          "sha256": "8b6bb20b8d1c7e752710c6524c08a11d5c73f6d2b34a5cecb3adf206100b3a65"
+          "sha256": "501c63cb87c42c104031d82b0b6bf14eed0cf247919d5e5abeb1144bc71c93a0"
         }
       },
       "params": {

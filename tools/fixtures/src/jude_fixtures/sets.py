@@ -260,10 +260,12 @@ def t3(seed: int = 3003) -> list[Fixture]:
             {"nonmanifold_vertices": 1, "components_by_faces": 1, "unused_vertices": 1},
         )
     )
-    # self-intersection: one vertex pushed through the sphere to the far side
+    # self-intersection: one vertex pushed through the sphere and out of its far side
+    # (-1.5 p lies outside the opposite surface; -0.5 p, used before, stayed inside the ball and
+    # gave an inward cone that intersects nothing: TSK-KVL-05-K, decision 2026-11-30)
     si_v = v.copy()
     pv = int(rng.integers(0, n_v))
-    si_v[pv] = -0.5 * si_v[pv]
+    si_v[pv] = -1.5 * si_v[pv]
     out.append(fx("self_intersection", si_v, f, {"self_intersecting": True, "moved_vertex": pv}))
     gv, gf = v * 0.98, f + n_v  # inner offset shell: ghost layer 1.5 mm inside
     out.append(
@@ -274,6 +276,18 @@ def t3(seed: int = 3003) -> list[Fixture]:
             {"components": 2, "ghost_layers": 1, "shell_gap_mm": 1.5},
         )
     )
+    # crossing ghost layer: the same inner shell shifted 3 mm along +x pokes through the outer
+    # one (73.5 + 3 > 75), so its self-intersection count is > 0 (TSK-KVL-05-K)
+    cv = gv + np.array([3.0, 0.0, 0.0])
+    out.append(
+        fx(
+            "ghost_layer_crossing",
+            np.concatenate([v, cv]),
+            np.concatenate([f, gf]),
+            {"components": 2, "ghost_layers": 1, "shell_gap_mm": 1.5, "shift_mm": [3.0, 0.0, 0.0],
+             "self_intersecting": True},
+        )
+    )  # fmt: skip
     sv, sf = icosphere(1, 5.0)
     sv = sv + np.array([200.0, 0.0, 0.0])
     out.append(
