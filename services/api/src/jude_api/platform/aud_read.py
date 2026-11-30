@@ -17,6 +17,7 @@ blobs, display meshes, exports, reports, the audit CSV, prescription files) retu
 | object read           | event               |
 |-----------------------|---------------------|
 | scan blob             | blob.read           |
+| positive, deviation field, integrity report | blob.read |
 | display mesh          | blob.read           |
 | export (STL/manifest) | export.downloaded   |
 | report                | report.downloaded   |
@@ -43,6 +44,7 @@ log = logging.getLogger("jude_api.aud_read")
 
 class ReadKind(StrEnum):
     SCAN_BLOB = "scan_blob"
+    GEOMETRY_BLOB = "geometry_blob"
     DISPLAY_MESH = "display_mesh"
     EXPORT = "export"
     REPORT = "report"
@@ -58,6 +60,7 @@ class ReadEvent:
 
 READ_EVENTS: Final = MappingProxyType({
     ReadKind.SCAN_BLOB: ReadEvent("blob.read", "scan"),
+    ReadKind.GEOMETRY_BLOB: ReadEvent("blob.read", "geometry"),
     ReadKind.DISPLAY_MESH: ReadEvent("blob.read", "display_mesh"),
     ReadKind.EXPORT: ReadEvent("export.downloaded", "export"),
     ReadKind.REPORT: ReadEvent("report.downloaded", "report"),

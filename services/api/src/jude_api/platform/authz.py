@@ -8,7 +8,8 @@
   start (deny by default, FN-IAM-04 step 1 / error handling).
 - ``case_access`` / ``ensure_case_writable``: case scope. In the single-clinic MVP every role
   that may read case contents (FN-CAS-02) sees every case; objects of an archived case are
-  read-only for mutating actions -> 409 CASE_ARCHIVED (FR-003).
+  read-only for mutating actions -> 409 CASE_ARCHIVED (FR-003), and so are objects of a case
+  under an integrity hold -> 409 CASE_INTEGRITY_HOLD (FN-BLB-02).
 """
 
 from collections.abc import Mapping
@@ -108,11 +109,18 @@ def case_access(who: Requester, case_id: str) -> bool:
 
 
 def ensure_case_writable(conn: psycopg.Connection[Any], case_id: str) -> None:
-    """FR-003: objects of an archived case are read-only -> 409 CASE_ARCHIVED."""
+    """Objects of a read-only case cannot change.
+
+    - archived (FR-003) -> 409 CASE_ARCHIVED;
+    - under an integrity hold, set when one of its blobs was missing (FN-BLB-02) -> 409
+      CASE_INTEGRITY_HOLD.
+    """
     row = conn.execute(
-        'SELECT status FROM clinical."case" WHERE case_id = %s', (case_id,)
+        'SELECT status, integrity_hold_at FROM clinical."case" WHERE case_id = %s', (case_id,)
     ).fetchone()
     if row is None:
         raise ApiError("NOT_FOUND")
     if row[0] == "archived":
         raise ApiError("CASE_ARCHIVED")
+    if row[1] is not None:
+        raise ApiError("CASE_INTEGRITY_HOLD")
