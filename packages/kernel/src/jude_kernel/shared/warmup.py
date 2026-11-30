@@ -3,10 +3,10 @@
 Each numba module contributes its own ``warm_up``; every new numba module is added here.
 """
 
-from jude_kernel.k02_validate import self_intersection
+from jude_kernel.k02_validate import self_intersection, topology
 from jude_kernel.shared import bvh, predicates
 
-MODULES = (predicates, bvh, self_intersection)
+MODULES = (predicates, bvh, self_intersection, topology)
 
 
 def warm_up() -> list[str]:
