@@ -92,5 +92,9 @@ class Registry:
         return len(self._specs)
 
 
-# The shipped registry. Ops are added by their TT-K tasks, each with an op_version.
-REGISTRY = Registry(())
+# The shipped registry. Ops are added by their TT-K tasks, each with an op_version; old versions
+# stay so that saved designs replay (registry_snapshot.json). The op modules import OpSpec from
+# this module, so they are imported here, after OpSpec and Registry exist.
+from jude_kernel.k03_frames.units import UNITS_TO_MM_V1  # noqa: E402
+
+REGISTRY = Registry((UNITS_TO_MM_V1,))

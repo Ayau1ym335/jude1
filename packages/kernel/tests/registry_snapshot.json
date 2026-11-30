@@ -1,4 +1,10 @@
 {
   "note": "Registered op versions and the SHA-256 of their canonical params schema (FN-KRP-04). A version never leaves and never changes; a new op version is added here in the same change. Checked by test_k08_op_params.py.",
-  "ops": []
+  "ops": [
+    {
+      "type": "units.to_mm",
+      "version": 1,
+      "schema_sha256": "f93b049176291d6de8d38992852604422dd27bd765777b8fe4afa12c934040a4"
+    }
+  ]
 }
