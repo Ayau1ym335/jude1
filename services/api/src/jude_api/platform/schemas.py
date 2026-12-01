@@ -95,3 +95,20 @@ class JobStatusResponse(BaseModel):
     correlation_id: str | None
     created_at: datetime
     finished_at: datetime | None
+
+
+class DisplayLodResponse(BaseModel):
+    """FN-UIX-02: the display LOD of a case mesh (jude-mesh/1, display_only, INV-10)."""
+
+    model_config = ConfigDict(extra="forbid")
+    sha256: str = Field(pattern="^[0-9a-f]{64}$", description="Fetch it from href (FN-BLB-02)")
+    source_sha256: str = Field(pattern="^[0-9a-f]{64}$")
+    format: Literal["jude-mesh/1"]
+    faces: int = Field(ge=0)
+    vertices: int = Field(ge=0)
+    source_faces: int = Field(ge=0)
+    decimated: bool
+    target_faces: int = Field(ge=1, description="The deployment's display budget (PM-10)")
+    frame: Literal["F_file", "F_scan", "F_anat", "F_export"] | None
+    size_bytes: int = Field(ge=0)
+    href: str
