@@ -1,0 +1,46 @@
+# XC-EXP-BM01 (BM-01, NFR-03; evidence for PM-04, PM-05, PM-11): synthetic scaling series of
+# the shipped kernel. Generates the large phantoms, builds the experiment image and runs every
+# (input, op) pair in a fresh process. Manual, or on PRs that touch the experiment.
+name: bm01-scaling
+
+on:
+  pull_request:
+    paths:
+      - "infra/experiments/bm01/**"
+      - ".github/workflows/bm01.yml"
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: "Timed runs per (input, op), after one warm-up"
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  bm01:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.10.6"
+      - name: Generate the large phantoms (pinned by hash, not committed)
+        run: |
+          uv run --frozen jude-fixtures build
+          uv run --frozen jude-fixtures check
+      - name: Build experiment image
+        run: docker build --platform linux/amd64 -f infra/experiments/bm01/Dockerfile -t jude-bm01:exp .
+      - name: Run BM-01
+        env:
+          RUNS: ${{ inputs.runs || '20' }}
+        run: bash infra/experiments/bm01/run.sh jude-bm01:exp out/ci "$RUNS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bm01-ci
+          path: out/ci
+          retention-days: 90
