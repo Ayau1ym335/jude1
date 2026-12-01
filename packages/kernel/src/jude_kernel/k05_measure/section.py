@@ -37,6 +37,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from jude_kernel.core.errors import KernelContractError
+from jude_kernel.shared.exact_order import dot3
 
 
 @dataclass(frozen=True)
@@ -102,7 +103,7 @@ def plane_section(
         raise KernelContractError("normal: a non-zero vector required")
     basis = None if axes is None else (_vec(axes[0], "axes[0]"), _vec(axes[1], "axes[1]"))
 
-    d = (v - p0) @ n  # one value per vertex: the same classification everywhere
+    d = dot3(v - p0, n)  # one value per vertex; fixed order, no BLAS (TD-19)
     pos = d >= 0  # tie rule: d = 0 counts as positive
     f = f.astype(np.int64)
     a = f.reshape(-1)
@@ -140,14 +141,14 @@ def plane_section(
             k = chain.index(min(chain))
             chain = chain[k:] + chain[:k]
             pts = xs[chain]
-            area = np.cross(pts, np.roll(pts, -1, axis=0)).sum(axis=0) @ n
+            area = float(dot3(np.cross(pts, np.roll(pts, -1, axis=0)), n).sum())
             if area < 0:  # counter-clockwise about n̂, still starting at the smallest key
                 chain = [chain[0], *chain[:0:-1]]
         elif chain[-1] < chain[0]:
             chain = chain[::-1]
         pts = xs[chain]
-        plane = None if basis is None else np.stack([(pts - p0) @ basis[0],
-                                                     (pts - p0) @ basis[1]], axis=1)  # fmt: skip
+        plane = None if basis is None else np.stack([dot3(pts - p0, basis[0]),
+                                                     dot3(pts - p0, basis[1])], axis=1)  # fmt: skip
         contours.append(Contour(closed, pts, keys[chain], plane))
     contours.sort(key=lambda c: (int(c.edges[0, 0]), int(c.edges[0, 1])))
     return Section(tuple(contours), int(keys.shape[0]), int(np.sum(d == 0)))

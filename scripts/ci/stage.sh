@@ -57,7 +57,7 @@ case "$STAGE" in
     # Web component tests (CT-*, vitest + jsdom), from TSK-IAM-01-U on.
     pnpm --filter @jude/web exec vitest run --reporter=default --reporter=junit       --outputFile.junit="$PWD/$REPORTS/web-unit.xml"
     ;;
-  determinism)  # T9 golden hashes + 100-run determinism join with TSK-OPS-04-C
+  determinism)  # T9 golden hashes (FN-OPS-04): 1 run per design on PRs, JUDE_DETERMINISM_RUNS=100 nightly
     run_pytest "determinism"
     ;;
   contract)     # XC-FND-06: OpenAPI contract of record + generated client (IF-01)

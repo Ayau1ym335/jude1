@@ -40,6 +40,7 @@ from numpy.typing import NDArray
 
 from jude_kernel.core.errors import KernelContractError
 from jude_kernel.core.mesh import Frame
+from jude_kernel.shared.exact_order import apply3, matmul
 
 # DS-06 / ALG-32 validity tolerance for stored rigid transforms (not an ad-hoc epsilon).
 RIGID_TOLERANCE: Final = 1e-9
@@ -72,10 +73,11 @@ def _guard(m: NDArray[np.float64]) -> tuple[str, str] | None:
     if not np.array_equal(m[3], _BOTTOM):
         return TRANSFORM_NOT_RIGID, "bottom row must be exactly 0 0 0 1"
     r = m[:3, :3]
-    det = float(np.linalg.det(r))
+    det = float(np.linalg.det(r))  # blas-ok: guard threshold (1e-9), not hashed
     if det < 0:
         return REFLECTION_REJECTED, f"det R = {det!r} < 0 (mirror)"
-    ortho = float(np.linalg.norm(r.T @ r - np.eye(3), ord="fro"))
+    rtr = r.T @ r  # blas-ok: guard threshold (1e-9), not hashed
+    ortho = float(np.linalg.norm(rtr - np.eye(3), ord="fro"))
     if abs(det - 1.0) > RIGID_TOLERANCE or ortho > RIGID_TOLERANCE:
         return TRANSFORM_NOT_RIGID, f"det R = {det!r}, ||R^T R - I||_F = {ortho!r}"
     return None
@@ -140,7 +142,7 @@ class RigidTransform:
     @property
     def det(self) -> float:
         """det R, stored with the matrix (DS-06)."""
-        return float(np.linalg.det(self.rotation))
+        return float(np.linalg.det(self.rotation))  # blas-ok: reported det, not hashed
 
     def after(self, first: "RigidTransform") -> "RigidTransform":
         """self ∘ first: apply ``first`` (F1 -> F2), then ``self`` (F2 -> F3)."""
@@ -149,7 +151,7 @@ class RigidTransform:
                 f"compose: {first.from_frame}->{first.to_frame} then "
                 f"{self.from_frame}->{self.to_frame} (frame tags do not chain)"
             )
-        m = self.matrix @ first.matrix
+        m = matmul(self.matrix, first.matrix)  # fixed order, no BLAS (TD-19)
         m[3] = _BOTTOM  # exact by construction; the product of exact 0/1 rows is exact anyway
         return RigidTransform.create(m, from_frame=first.from_frame, to_frame=self.to_frame)
 
@@ -157,15 +159,15 @@ class RigidTransform:
         rt = self.rotation.T
         m = np.eye(4)
         m[:3, :3] = rt
-        m[:3, 3] = -(rt @ self.translation)
+        m[:3, 3] = -apply3(self.translation[None, :], rt)[0]
         return RigidTransform.create(m, from_frame=self.to_frame, to_frame=self.from_frame)
 
     def apply_points(self, points: Any) -> NDArray[np.float64]:
         p = _points(points)
-        return p @ self.rotation.T + self.translation
+        return apply3(p, self.rotation, self.translation)  # fixed order, no BLAS (TD-19)
 
     def apply_directions(self, directions: Any) -> NDArray[np.float64]:
-        return _points(directions) @ self.rotation.T
+        return apply3(_points(directions), self.rotation)
 
     def as_row_major(self) -> list[float]:
         """The 16 values as DS-06 stores them."""
@@ -189,8 +191,8 @@ def nearest_rotation(matrix: Any) -> NDArray[np.float64]:
     a = np.asarray(matrix, dtype=_F64)
     if a.shape != (3, 3) or not np.all(np.isfinite(a)):
         raise KernelContractError("nearest_rotation: finite (3, 3) matrix required")
-    if float(np.linalg.det(a)) <= 0:
+    if float(np.linalg.det(a)) <= 0:  # blas-ok: construction only (ALG-32)
         raise RigidTransformError(REFLECTION_REJECTED, "det <= 0: not a rotation to repair")
-    u, _, vt = np.linalg.svd(a)
-    r: NDArray[np.float64] = u @ vt
+    u, _, vt = np.linalg.svd(a)  # blas-ok: construction only (ALG-32)
+    r: NDArray[np.float64] = u @ vt  # blas-ok: construction only (ALG-32)
     return r

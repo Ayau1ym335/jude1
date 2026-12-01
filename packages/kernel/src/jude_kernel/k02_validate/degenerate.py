@@ -26,6 +26,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from jude_kernel.core.errors import KernelContractError
+from jude_kernel.shared.exact_order import rowdot3
 from jude_kernel.shared.predicates import orient2d
 
 EPSILON_AREA_MM2: Final = 0.0  # IDR-22: exact zero area, no tolerance
@@ -67,7 +68,7 @@ def _min_angles(corners: NDArray[np.float64]) -> NDArray[np.float64]:
         # that huge or tiny coordinates neither overflow nor underflow
         u = u / np.max(np.abs(u), axis=1, keepdims=True)
         w = w / np.max(np.abs(w), axis=1, keepdims=True)
-        ang = np.arctan2(np.linalg.norm(np.cross(u, w), axis=1), np.einsum("ij,ij->i", u, w))
+        ang = np.arctan2(np.linalg.norm(np.cross(u, w), axis=1), rowdot3(u, w))
         out = np.minimum(out, ang)
     return out
 
