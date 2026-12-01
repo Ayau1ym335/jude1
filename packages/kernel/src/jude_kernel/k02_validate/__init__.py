@@ -8,16 +8,24 @@ from jude_kernel.k02_validate.self_intersection import (
     self_intersections,
 )
 from jude_kernel.k02_validate.topology import BoundaryLoop, TopologyReport, edge_topology
+from jude_kernel.k02_validate.winding import (
+    ComponentOrientation,
+    OrientationReport,
+    orientation,
+)
 
 __all__ = [
     "EPSILON_AREA_MM2",
     "SELF_INTERSECTION_TIMEOUT",
     "BoundaryLoop",
+    "ComponentOrientation",
     "DegenerateReport",
+    "OrientationReport",
     "SelfIntersectionReport",
     "TopologyReport",
     "degenerate_faces",
     "edge_topology",
+    "orientation",
     "rational_pair",
     "self_intersections",
 ]
