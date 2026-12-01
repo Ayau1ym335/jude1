@@ -1,5 +1,6 @@
 """K02 validate: integrity and validity checks of a mesh (pure functions on arrays)."""
 
+from jude_kernel.k02_validate.closure import ClosureMetrics, closure_metrics
 from jude_kernel.k02_validate.components import Component, ComponentsReport, connected_components
 from jude_kernel.k02_validate.degenerate import EPSILON_AREA_MM2, DegenerateReport, degenerate_faces
 from jude_kernel.k02_validate.self_intersection import (
@@ -19,6 +20,7 @@ __all__ = [
     "EPSILON_AREA_MM2",
     "SELF_INTERSECTION_TIMEOUT",
     "BoundaryLoop",
+    "ClosureMetrics",
     "Component",
     "ComponentOrientation",
     "ComponentsReport",
@@ -26,6 +28,7 @@ __all__ = [
     "OrientationReport",
     "SelfIntersectionReport",
     "TopologyReport",
+    "closure_metrics",
     "connected_components",
     "degenerate_faces",
     "edge_topology",
