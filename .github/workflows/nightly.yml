@@ -1,7 +1,8 @@
 # Release-blocking and report-only stages (XC-FND-03; DEVELOPMENT_TEST_PLAN §5).
 # Nightly, on demand, and on release tags. A release (XC-REL-01) requires the last run of
 # this workflow on the tagged commit to be green for oracle, security and e2e.
-# performance is report-only until XC-PLT-03 sets budgets.
+# performance is report-only until XC-PLT-03 sets budgets. determinism runs the 100-run T9
+# regeneration (FN-OPS-04, VER-07); the PR stage runs each T9 design once.
 name: nightly
 
 on:
@@ -27,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        stage: [oracle, security, e2e, performance]
+        stage: [oracle, security, e2e, performance, determinism]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +45,9 @@ jobs:
       - if: matrix.stage == 'security'
         run: npm install -g --no-fund --no-audit pnpm@12.21.0 && pnpm install --frozen-lockfile
       - name: Stage ${{ matrix.stage }}
+        env:
+          # determinism: 100 regenerations per T9 design nightly; once per design on PRs
+          JUDE_DETERMINISM_RUNS: ${{ matrix.stage == 'determinism' && '100' || '1' }}
         run: bash scripts/ci/stage.sh ${{ matrix.stage }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

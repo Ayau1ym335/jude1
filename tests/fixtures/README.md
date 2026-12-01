@@ -23,4 +23,4 @@ Generate them with `just fixtures`; check them with `just fixtures-check`. The g
   - **T13:** expected predicate signs. The inputs (6 and 11 MB) are pinned by hash; the kernel tests regenerate them, check the hash and read the committed signs.
   - **T14:** closest-point tie sets with the face that the "smallest face_id" rule returns, and plane sections under the ALG-23 rule that d = 0 counts as positive.
   - **T15:** polygon simplicity, signed area and orientation.
-- **T9** (reference designs, golden hashes) belongs to TSK-OPS-04-C.
+- **T9** (reference designs, golden hashes; TSK-OPS-04-C) lives in `T9/reference_designs.json`. It is not built by `jude-fixtures`: its goldens are kernel output, written by `python tools/determinism/t9.py write`. A changed golden is a reviewed change (R-29). The CI `determinism` stage replays every design: once on PRs, 100 times nightly.
