@@ -27,6 +27,15 @@ dev = [
     "types-jsonschema>=4.26.0.20261006",
     "types-pyyaml==6.0.12.20261103",
 ]
+# Geometry oracles for the nightly oracle stage only (FN-OPS-07, ADR-011, IDR-16): never shipped,
+# never in an image. CGAL and PyMeshLab are GPL; installed with `uv sync --group oracle`.
+oracle = [
+    "trimesh==5.2.2",
+    "rtree==1.4.1",
+    "cgal==6.0.1.post202410241521",
+    "pymeshlab==2025.7.post1",
+    "scipy==1.18.1",  # trimesh proximity and sections
+]
 
 [tool.uv]
 package = false
@@ -63,6 +72,7 @@ testpaths = [
     "tools/wording/tests",
     "tools/licences/tests",
     "tools/vulns/tests",
+    "tools/oracle/tests",
 ]
 # Seeded-violation self-test needs the JS toolchain; run it explicitly: pytest -m lint_selftest
 # Run explicitly: pytest -m integration (needs JUDE_TEST_ADMIN_URL; `just test-int` starts a server)

@@ -92,8 +92,8 @@ case "$STAGE" in
     if seeded; then docker compose stop worker; fi
     bash scripts/smoke.sh
     ;;
-  oracle)       # TSK-OPS-07-C: oracle container comparisons
-    run_pytest "oracle"
+  oracle)       # TSK-OPS-07-C: CGAL / PyMeshLab / trimesh comparisons (oracle group, never shipped)
+    uv run --frozen --group oracle pytest -p no:cacheprovider -m oracle       --junitxml="$REPORTS/$STAGE.xml"
     ;;
   security)     # TSK-OPS-02-C licences/SOUP, TSK-OPS-03-C CVSS >= 7.0 scan, TSK-OPS-12-C
     run_pytest "security"
