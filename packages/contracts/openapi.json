@@ -73,6 +73,94 @@
         "title": "CreateUser",
         "type": "object"
       },
+      "DisplayLodResponse": {
+        "additionalProperties": false,
+        "description": "FN-UIX-02: the display LOD of a case mesh (jude-mesh/1, display_only, INV-10).",
+        "properties": {
+          "decimated": {
+            "title": "Decimated",
+            "type": "boolean"
+          },
+          "faces": {
+            "minimum": 0.0,
+            "title": "Faces",
+            "type": "integer"
+          },
+          "format": {
+            "const": "jude-mesh/1",
+            "title": "Format",
+            "type": "string"
+          },
+          "frame": {
+            "anyOf": [
+              {
+                "enum": [
+                  "F_file",
+                  "F_scan",
+                  "F_anat",
+                  "F_export"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frame"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "sha256": {
+            "description": "Fetch it from href (FN-BLB-02)",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source_faces": {
+            "minimum": 0.0,
+            "title": "Source Faces",
+            "type": "integer"
+          },
+          "source_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "target_faces": {
+            "description": "The deployment's display budget (PM-10)",
+            "minimum": 1.0,
+            "title": "Target Faces",
+            "type": "integer"
+          },
+          "vertices": {
+            "minimum": 0.0,
+            "title": "Vertices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sha256",
+          "source_sha256",
+          "format",
+          "faces",
+          "vertices",
+          "source_faces",
+          "decimated",
+          "target_faces",
+          "frame",
+          "size_bytes",
+          "href"
+        ],
+        "title": "DisplayLodResponse",
+        "type": "object"
+      },
       "ErrorResponse": {
         "additionalProperties": false,
         "description": "DS-24 error envelope. ``error`` is a code from the error catalogue (IDR-05).",
@@ -728,6 +816,76 @@
           }
         },
         "summary": "Get Blob"
+      }
+    },
+    "/api/v1/cases/{case_id}/artifacts/{sha}/display-lod": {
+      "get": {
+        "operationId": "get_display_lod",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sha",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Sha",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayLodResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such mesh in the case, or no LOD yet"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CONFIG_NOT_SET: no display budget"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Display Lod"
       }
     },
     "/api/v1/health": {

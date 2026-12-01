@@ -58,6 +58,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases/{case_id}/artifacts/{sha}/display-lod": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Display Lod */
+        get: operations["get_display_lod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -154,6 +171,43 @@ export interface components {
              * @enum {string}
              */
             role: "technician" | "clinic_admin";
+        };
+        /**
+         * DisplayLodResponse
+         * @description FN-UIX-02: the display LOD of a case mesh (jude-mesh/1, display_only, INV-10).
+         */
+        DisplayLodResponse: {
+            /** Decimated */
+            decimated: boolean;
+            /** Faces */
+            faces: number;
+            /**
+             * Format
+             * @constant
+             */
+            format: "jude-mesh/1";
+            /** Frame */
+            frame: ("F_file" | "F_scan" | "F_anat" | "F_export") | null;
+            /** Href */
+            href: string;
+            /**
+             * Sha256
+             * @description Fetch it from href (FN-BLB-02)
+             */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source Faces */
+            source_faces: number;
+            /** Source Sha256 */
+            source_sha256: string;
+            /**
+             * Target Faces
+             * @description The deployment's display budget (PM-10)
+             */
+            target_faces: number;
+            /** Vertices */
+            vertices: number;
         };
         /**
          * ErrorResponse
@@ -489,6 +543,56 @@ export interface operations {
             };
             /** @description BLOB_MISSING (integrity incident) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_display_lod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+                sha: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplayLodResponse"];
+                };
+            };
+            /** @description No such mesh in the case, or no LOD yet */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CONFIG_NOT_SET: no display budget */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
