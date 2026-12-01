@@ -15,7 +15,7 @@ JUDE_JOB_MEMORY_MB (memory on top of the worker's own footprint at fork time).
 """
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import os
 import signal
 import sys
@@ -23,6 +23,7 @@ import traceback
 from typing import Any, Literal
 
 from jude_kernel.core import OpResult, OpStatus
+from jude_worker.jobs.blob_io import encode_outputs
 from jude_worker.jobs.context import result_envelope
 
 Handler = Callable[[Mapping[str, Any]], OpResult]
@@ -35,12 +36,15 @@ class Outcome:
     kind: Kind
     envelope: dict[str, Any] | None = None
     code: str | None = None
+    blobs: Mapping[str, tuple[str, bytes]] = field(default_factory=dict)  # name -> (format, bytes)
 
 
 def outcome_of(result: OpResult, correlation_id: str) -> Outcome:
+    """The outcome of a handler's result; an OK result's output meshes are encoded here (in the
+    sandboxed child), and stored by the parent (``blob_io``)."""
     env = result_envelope(result, correlation_id)
     if result.status is OpStatus.OK:
-        return Outcome("ok", env)
+        return Outcome("ok", env, blobs=encode_outputs(result))
     kind: Kind = "rejected" if result.status is OpStatus.REJECTED else "failed"
     return Outcome(kind, env, result.reason_code)
 

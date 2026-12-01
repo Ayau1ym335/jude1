@@ -308,6 +308,7 @@ def idr_of(fid):
 
 # Recorded progress of generated TSK tasks (XC tasks carry status= in their xc()/xe() calls).
 TASK_STATUS = {
+    "TSK-UIX-02-B": "Done (PR #131)",
     "TSK-KVL-03-K": "Merged (PR #127); Done after TSK-KVL-03-V",
     "TSK-KVL-04-K": "Merged (PR #124); Done after TSK-KVL-04-V",
     "TSK-OPS-07-C": "Done (PR #122)",
@@ -597,7 +598,8 @@ xe("XC-EXP-01", "X-01 determinism and tie handling of candidate libraries", "Own
    status="Done 2026-11-28 (PR #98 merged; X-01 report accepted; TQ-05 own BVH; TQ-07 fast-simplification)")
 xe("XC-EXP-02", "X-02 self-intersection detector vs CGAL oracle (synthetic part)", "Counts vs CGAL on VER-08 + ghost layers; time vs m; incremental mode; real-scan part runs in XC-EXP-02R after VER-22.", ["FR-171", "VER-08"], ["TD-05", "TQ-22"], "M1", "KERNEL", (2, 3, 5), ["TSK-KVL-05-K", "TSK-OPS-07-C"])
 xe("XC-EXP-07", "X-07 Supabase Storage immutability and backup/restore verification", "Scratch project: attempt overwrite/delete with app credential; separate encrypted restic backup; restore drill re-verifies SHAs.", ["SEC-08", "FR-011", "SEC-11"], ["TD-13", "TQ-03", "MA-05"], "M1", "QA_OPS", (1.5, 2.5, 4), ["XC-FND-02"], gate="IDR-07")
-xe("XC-EXP-BM01", "BM-01 synthetic scaling series harness and first run", "Icosphere/ellipsoid s = 4...8 + T3 defects through parse, integrity, BVH; time and RSS; reporting rule of PERFORMANCE_REQUIREMENTS §4.", ["NFR-03"], ["PM-04", "PM-05", "PM-11"], "M1", "QA_OPS", (2, 3, 5), ["TSK-KVL-05-K", "TSK-KIO-05-K", "XC-EXP-08"])
+xe("XC-EXP-BM01", "BM-01 synthetic scaling series harness and first run", "Icosphere/ellipsoid s = 4...8 + T3 defects through parse, integrity, BVH; time and RSS; reporting rule of PERFORMANCE_REQUIREMENTS §4.", ["NFR-03"], ["PM-04", "PM-05", "PM-11"], "M1", "QA_OPS", (2, 3, 5), ["TSK-KVL-05-K", "TSK-KIO-05-K", "XC-EXP-08"],
+   status="Done 2026-12-01 (PR #126 merged; BM-01 baseline recorded; signed by EL)")
 xe("XC-EXP-LOCK", "Library lock-in sign-off (TD-02/03/05/11, ADR-002)", "Engineering lead signs library choices using X-01, X-02, X-06, X-08 evidence; SOUP list frozen for MVP; fallbacks recorded.", ["SEC-09"], ["TD-02", "TD-03", "TD-05", "TD-11", "OQ-FS-30"], "M1", "EXT", (0.5, 1, 1.5), ["XC-EXP-01", "XC-EXP-02", "XC-EXP-06", "XC-EXP-08"], gate="IDR-33")
 xe("XC-EXP-02R", "X-02 real-scan part + BM-02 real clinic scan statistics", "After VER-22: >= 3 anonymised clinic exports per format; face counts, sizes, holes, ghost layers, base-contour sizes; self-intersection timing on real scans.", ["NFR-03", "SEC-17", "INT-08"], ["PM-01", "PM-02", "PM-03", "TQ-12", "TQ-13"], "M3", "KERNEL", (2, 3, 5), ["XC-PLT-01", "TSK-SCN-05-J"], gate="EXT-01 (VER-22)", status="Gated: VER-22 record")
 xe("XC-EXP-03", "X-03 closure option A on real open scans", "Frequency of holes above base plane and non-simple base contours; drives IDR-01 confirmation and OQ-FS-37 handling.", ["FR-173", "VER-15"], ["OQ-FS-01", "TD-07"], "M3", "KERNEL", (1, 2, 3), ["XC-EXP-02R", "TSK-KOP-06-V"], gate="EXT-01 (VER-22)", status="Gated: VER-22 record")

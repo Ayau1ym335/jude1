@@ -79,6 +79,9 @@ services:
     environment:
       JUDE_DATABASE_URL: *database-url
       JUDE_STORAGE_URL: http://storage-fake:9000
+      # Display LOD face budget (PM-10, FN-UIX-02): development value only. It is TBD until
+      # BM-04 and the clinic's client inventory (EXT-02, EXT-03); every deployment sets its own.
+      JUDE_DISPLAY_LOD_FACES: "100000"
     depends_on:
       postgres: { condition: service_healthy }
       storage-fake: { condition: service_healthy }
@@ -103,6 +106,10 @@ services:
       # Job limits (SEC-07): development values only; every deployment sets its own.
       JUDE_JOB_CPU_SECONDS: "600"
       JUDE_JOB_MEMORY_MB: "2048"
+      # IF-03 provenance stamped on every OpResult. A container cannot read its own digest:
+      # the deployment passes the pushed image's digest. The dev stack builds locally and has
+      # none, so it uses this all-zero placeholder.
+      JUDE_IMAGE_DIGEST: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
     depends_on:
       postgres: { condition: service_healthy }
       storage-fake: { condition: service_healthy }

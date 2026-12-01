@@ -110,6 +110,13 @@ The user delegated these non-clinical choices to engineering. They were signed o
 
   They are job-result codes, not HTTP refusals.
 - **Worker resource limits have no default in code** (SEC-07). `JUDE_JOB_CPU_SECONDS` and `JUDE_JOB_MEMORY_MB` are deployment settings, and the worker refuses to start without them. The memory limit is added on top of the worker's footprint at fork time, because numba and LLVM already occupy a large address space. `compose.yaml` holds development values only (600 s, 2 048 MB).
+- **Job blob I/O reuses `BLOB_MISSING` and `STORAGE_UNAVAILABLE` as job results** (TSK-UIX-02-B, 2026-12-01). The worker loads a job's input blobs before the sandboxed handler runs and stores its outputs afterwards. No new code was added:
+  - an input that is missing from the store or fails its hash check fails the job with `BLOB_MISSING`, with no retry;
+  - a store that cannot be reached is an infrastructure error: an idempotent job is queued again, and after the last attempt it fails with `STORAGE_UNAVAILABLE`.
+- **Display LOD budget and image digest have no default in code** (TSK-UIX-02-B, 2026-12-01).
+  - `JUDE_DISPLAY_LOD_FACES` (API) is the display face budget PM-10. It is TBD until BM-04 and the clinic's client inventory (EXT-02, EXT-03). While it is unset, the display-LOD read answers 409 `CONFIG_NOT_SET`. `compose.yaml` holds a development value only (100 000).
+  - `JUDE_IMAGE_DIGEST` (worker) is stamped on every OpResult (IF-03). The worker refuses to start without a `sha256:<64 hex>` value. The dev stack builds its images locally and has no registry digest, so `compose.yaml` uses an all-zero placeholder.
+  - A display_lod artifact is recorded by the function that owns its source mesh, under that function's audit event. The FS gives a standalone LOD request no event type of its own.
 - **Account requests reuse `REQUEST_INVALID`** (TSK-IAM-05-B, 2026-11-24). An initial password shorter than 12 characters, or a login outside `[a-z0-9][a-z0-9._@-]{0,63}` after trimming and case-folding, answers 422 `REQUEST_INVALID` with the field as gate detail. No new code was added. FN-IAM-05's own codes (`NAME_REQUIRED`, `LOGIN_TAKEN`, `LAST_ADMIN`) keep their FS meaning.
 - **Two codes added for FN-API-01** (TSK-API-01-A, 2026-11-24). FN-API-01 names `IDEMPOTENCY_KEY_REQUIRED` and `VERSION_CONFLICT`, but its algorithm has two more outcomes, and each needs a code:
   - **`IDEMPOTENCY_KEY_REUSED` (422):** the same key is sent with a different request (method, path or body). Replaying the stored response would answer a request the client did not make.
