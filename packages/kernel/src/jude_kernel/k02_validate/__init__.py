@@ -9,6 +9,7 @@ from jude_kernel.k02_validate.self_intersection import (
     rational_pair,
     self_intersections,
 )
+from jude_kernel.k02_validate.solid import SolidCheck, ValidityReport, validate_solid
 from jude_kernel.k02_validate.topology import BoundaryLoop, TopologyReport, edge_topology
 from jude_kernel.k02_validate.winding import (
     ComponentOrientation,
@@ -27,7 +28,9 @@ __all__ = [
     "DegenerateReport",
     "OrientationReport",
     "SelfIntersectionReport",
+    "SolidCheck",
     "TopologyReport",
+    "ValidityReport",
     "closure_metrics",
     "connected_components",
     "degenerate_faces",
@@ -35,4 +38,5 @@ __all__ = [
     "orientation",
     "rational_pair",
     "self_intersections",
+    "validate_solid",
 ]
