@@ -5,6 +5,11 @@
       "type": "units.to_mm",
       "version": 1,
       "schema_sha256": "f93b049176291d6de8d38992852604422dd27bd765777b8fe4afa12c934040a4"
+    },
+    {
+      "type": "validate.solid",
+      "version": 1,
+      "schema_sha256": "2ad9448eed70e4f8e3c5fec3a9d7ec9d780642e1dc16b8ced39e13187f44dd82"
     }
   ]
 }
