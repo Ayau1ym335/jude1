@@ -247,7 +247,8 @@ def test_property_removing_faces_never_passes(removed: set[int]) -> None:
 @pytest.mark.parametrize(
     "first",
     ["jude_kernel.ops.validate_solid", "jude_kernel.k02_validate.solid", "jude_kernel.core",
-     "jude_kernel.shared.predicates", "jude_kernel.k08_replay", "jude_kernel.k03_frames.units"],
+     "jude_kernel.shared.predicates", "jude_kernel.k08_replay", "jude_kernel.k03_frames.units",
+     "jude_kernel.ops.positive_close_base", "jude_kernel.k06_ops.base_closure"],
 )  # fmt: skip
 def test_registry_builds_whichever_kernel_module_is_imported_first(first: str) -> None:
     """core.registry imports the op specs while core initialises: no order may hit a cycle."""
@@ -258,4 +259,4 @@ def test_registry_builds_whichever_kernel_module_is_imported_first(first: str) -
             "print(sorted(s.type for s in REGISTRY))")  # fmt: skip
     argv = [sys.executable, "-c", code]  # fixed module names from the list above
     out = subprocess.run(argv, capture_output=True, text=True, check=True).stdout  # noqa: S603
-    assert out.strip() == "['units.to_mm', 'validate.solid']"
+    assert out.strip() == "['positive.close_base', 'units.to_mm', 'validate.solid']"
