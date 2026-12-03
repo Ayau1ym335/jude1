@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { decodeDisplayMesh, encodeDisplayMesh } from "./jmsh";
 import { buildOverlay } from "./overlays";
-import { attachBvh, buildGeometry, pickHint } from "./scene";
+import { buildSerializedBvh } from "./bvhBuild";
+import { attachBvh, buildGeometry, pickHint, workerBvh } from "./scene";
 import { sphereLod } from "./testMesh";
 
 const LOD_SHA = "b".repeat(64);
@@ -109,5 +110,47 @@ describe("buildOverlay", () => {
     const normal = new Vector3(0, 0, 1).applyQuaternion(plane.quaternion);
     expect(normal.z).toBeCloseTo(-1, 12);
     expect(buildOverlay({ kind: "points", points: [[1, 2, 3]] }).name).toBe("overlay-points");
+  });
+});
+
+describe("the BVH worker protocol", () => {
+  function fakeWorker(fail = false) {
+    const posted: unknown[] = [];
+    const w = {
+      onmessage: null as ((e: MessageEvent) => void) | null,
+      onerror: null as (() => void) | null,
+      terminated: false,
+      postMessage(msg: { positions: Float32Array; indices: Uint32Array }) {
+        posted.push(msg);
+        queueMicrotask(() =>
+          w.onmessage?.({
+            data: fail ? { error: "boom" } : { serialized: buildSerializedBvh(msg) },
+          } as MessageEvent),
+        );
+      },
+      terminate() {
+        w.terminated = true;
+      },
+    };
+    return { w, posted };
+  }
+
+  it("builds in the worker and picks with the deserialised tree", async () => {
+    const { geometry, mesh, camera } = sphereScene(3);
+    const { w, posted } = fakeWorker();
+    const bvh = await attachBvh(geometry, async () => workerBvh(w as unknown as Worker));
+    expect(posted).toHaveLength(1);
+    expect(w.terminated).toBe(true);
+    expect(geometry.boundsTree).toBe(bvh);
+    const hint = pickHint(mesh, camera, { x: 0, y: 0 }, LOD_SHA);
+    expect(hint?.hint_xyz_mm[0]).toBeGreaterThan(70);
+  });
+
+  it("falls back to building in place when the worker fails", async () => {
+    const { geometry } = sphereScene(2);
+    const { w } = fakeWorker(true);
+    const bvh = await attachBvh(geometry, async () => workerBvh(w as unknown as Worker));
+    expect(bvh).toBeInstanceOf(MeshBVH);
+    expect(w.terminated).toBe(true);
   });
 });
