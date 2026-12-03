@@ -19,7 +19,7 @@ import psycopg
 from jude_api.domain.iam.routes import router as auth_router
 from jude_api.domain.iam.user_routes import router as users_router
 from jude_api.domain.uix.display import router as display_router
-from jude_api.platform import completion, deps
+from jude_api.platform import completion, config_safety, deps
 from jude_api.platform.authz import assert_every_route_authorised
 from jude_api.platform.blb_routes import router as blobs_router
 from jude_api.platform.deps import requester
@@ -57,7 +57,11 @@ def operation_id(route: APIRoute) -> str:
 def create_app(
     db_check: DbCheck = postgres_check,
     readiness_checks: Mapping[str, Check] = DEFAULT_CHECKS,
+    *,
+    test_only_routes: bool = False,
 ) -> FastAPI:
+    """The API. ``test_only_routes`` mounts the walking-skeleton routes (XC-WSK-01): only in a
+    test environment (FN-CFG-07), so they are never part of the production contract."""
     version = build_version(DISTRIBUTION)
     app = FastAPI(
         title="Jude API",
@@ -95,6 +99,10 @@ def create_app(
     app.include_router(jobs_router)
     app.include_router(blobs_router)
     app.include_router(display_router)
+    if test_only_routes:
+        from jude_api.domain.wsk.routes import router as wsk_router
+
+        app.include_router(wsk_router)
     app.include_router(auth_router)
     app.include_router(users_router)
     app.include_router(probe_router(metrics, readiness_checks))
@@ -108,14 +116,23 @@ def build() -> FastAPI:
     """Entry point for uvicorn (``--factory jude_api.main:build``): logging first, then the app,
     then the job completion handler (FN-JOB-04) as a background thread of the API process."""
     configure_logging("api", distribution=DISTRIBUTION)
-    app = create_app()
+    environment = config_safety.environment_from_env()  # fail fast: no default (FN-CFG-07)
+    with _app_connection() as conn:
+        config_safety.check_no_test_only_in_production(conn, environment)
+    test_only = environment == "test"
+    app = create_app(test_only_routes=test_only)
+    handlers = dict(completion.HANDLERS)
+    if test_only:
+        from jude_api.domain.wsk.routes import completion_handlers
+
+        handlers.update(completion_handlers())
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         stop = threading.Event()
         thread = threading.Thread(
             target=completion.run_supervised,
-            args=(_app_connection, completion.HANDLERS, deps.utc_now, stop),
+            args=(_app_connection, handlers, deps.utc_now, stop),
             daemon=True,
             name="job-completion",
         )

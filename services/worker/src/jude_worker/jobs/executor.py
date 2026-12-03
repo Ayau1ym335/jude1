@@ -23,10 +23,10 @@ import traceback
 from typing import Any, Literal
 
 from jude_kernel.core import OpResult, OpStatus
-from jude_worker.jobs.blob_io import encode_outputs
+from jude_worker.jobs.blob_io import JobOutput, encode_outputs
 from jude_worker.jobs.context import result_envelope
 
-Handler = Callable[[Mapping[str, Any]], OpResult]
+Handler = Callable[[Mapping[str, Any]], OpResult | JobOutput]
 Tick = Callable[[], bool]
 Kind = Literal["ok", "rejected", "failed", "error", "resource_limit", "lease_lost"]
 
@@ -39,12 +39,14 @@ class Outcome:
     blobs: Mapping[str, tuple[str, bytes]] = field(default_factory=dict)  # name -> (format, bytes)
 
 
-def outcome_of(result: OpResult, correlation_id: str) -> Outcome:
-    """The outcome of a handler's result; an OK result's output meshes are encoded here (in the
-    sandboxed child), and stored by the parent (``blob_io``)."""
+def outcome_of(answer: OpResult | JobOutput, correlation_id: str) -> Outcome:
+    """The outcome of a handler's answer; an OK result's output meshes and files are encoded
+    here (in the sandboxed child), and stored by the parent (``blob_io``)."""
+    result, files = (answer.result, answer.files) if isinstance(answer, JobOutput) else (answer, {})
     env = result_envelope(result, correlation_id)
     if result.status is OpStatus.OK:
-        return Outcome("ok", env, blobs=encode_outputs(result))
+        blobs = encode_outputs(result, files)
+        return Outcome("ok", {**env, "output_names": sorted(blobs)}, blobs=blobs)
     kind: Kind = "rejected" if result.status is OpStatus.REJECTED else "failed"
     return Outcome(kind, env, result.reason_code)
 

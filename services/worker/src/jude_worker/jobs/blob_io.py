@@ -10,7 +10,9 @@ The handler runs confined (no files, no network: XC-FND-09), so the worker moves
    sandbox and its limits):
    - a ``display_only`` mesh (FN-KOP-04, INV-10) as jude-mesh/1 (DS-14), with the optional
      per-vertex scalar carried as the vertex attribute ``display_scalar``;
-   - any other mesh as jude-arr/1 (DS-01), byte-identical for identical geometry.
+   - any other mesh as jude-arr/1 (DS-01), byte-identical for identical geometry;
+   - a handler may also return files that are not meshes (``JobOutput``: an exported STL, a
+     manifest), already as bytes with their format.
 3. **After** an OK outcome, the parent stores each encoded output (content-addressed, put is
    idempotent) and adds ``output_blobs`` to the job result: output name -> SHA-256, format
    and size. The domain change that references them is the completion handler's (FN-JOB-04).
@@ -22,6 +24,7 @@ Failures:
 """
 
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any, Final
 
@@ -35,6 +38,14 @@ DISPLAY_SCALAR: Final = "display_scalar"
 FORMAT_MESH: Final = "jude-mesh/1"
 FORMAT_ARR: Final = "jude-arr/1"
 BLOB_MISSING: Final = "BLOB_MISSING"
+
+
+@dataclass(frozen=True)
+class JobOutput:
+    """A handler's result plus files that are not meshes, by name: (format, bytes)."""
+
+    result: OpResult
+    files: Mapping[str, tuple[str, bytes]] = field(default_factory=dict)
 
 
 class InputBlobMissingError(Exception):
@@ -62,9 +73,16 @@ def encode_output(mesh: MeshArrays) -> tuple[str, bytes]:
     return FORMAT_ARR, encode_mesh(mesh)
 
 
-def encode_outputs(result: OpResult) -> dict[str, tuple[str, bytes]]:
-    """Every output of a result, encoded, by name (sorted)."""
-    return {name: encode_output(result.outputs[name]) for name in sorted(result.outputs)}
+def encode_outputs(
+    result: OpResult, files: Mapping[str, tuple[str, bytes]] | None = None
+) -> dict[str, tuple[str, bytes]]:
+    """Every output mesh of a result, encoded, plus the handler's files, by name (sorted)."""
+    out = {name: encode_output(result.outputs[name]) for name in result.outputs}
+    for name, (fmt, data) in (files or {}).items():
+        if name in out:
+            raise ValueError(f"output {name!r} is both a mesh and a file")
+        out[name] = (fmt, bytes(data))
+    return dict(sorted(out.items()))
 
 
 def store_outputs(

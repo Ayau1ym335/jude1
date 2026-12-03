@@ -1,0 +1,76 @@
+{
+  "schema": "config/1",
+  "test_only": true,
+  "purpose": "XC-WSK-01 walking skeleton on synthetic phantoms (IDR-31). Every value here is a test fixture: FN-CFG-07 keeps it out of production.",
+  "scan_import": {
+    "unit": "mm",
+    "max_faces": 1000000
+  },
+  "frame_fixture": {
+    "definition_ref": "test_only/identity-F_scan-F_anat",
+    "matrix": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  },
+  "positive_base": {
+    "base_point": [
+      0.0,
+      0.0,
+      -10.0
+    ],
+    "base_normal": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "extension_mm": 10.0
+  },
+  "self_intersection": {
+    "max_pairs": 10000000
+  },
+  "display": {
+    "faces": 100000
+  },
+  "export": {
+    "frame_definition_ref": "test_only/identity-F_anat-F_export",
+    "matrix": [
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "software_build": "jude-wsk"
+  },
+  "approval": {
+    "checklist_version": 1,
+    "statement_text": "Только для теста: синтетический фантом, не данные пациента."
+  },
+  "intended_use_statement": "Только для теста: файл получен из синтетического фантома в тестовой среде."
+}

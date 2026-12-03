@@ -17,7 +17,7 @@ The image digest is stamped on every result (IF-03); the worker passes it in fro
 deployment (``JUDE_IMAGE_DIGEST``), because a container cannot know its own digest.
 """
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from types import MappingProxyType
 from typing import Any, Final
 
@@ -56,7 +56,7 @@ def _result(
     )
 
 
-def display_lod_handler(image_digest: str) -> Handler:
+def display_lod_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
     """The ``display.lod.v1`` handler, stamping results with ``image_digest``."""
 
     def handle(payload: Mapping[str, Any]) -> OpResult:
@@ -86,6 +86,13 @@ def display_lod_handler(image_digest: str) -> Handler:
     return handle
 
 
-def make_handlers(image_digest: str) -> Mapping[str, Handler]:
-    """Every registered job type's handler."""
-    return MappingProxyType({DISPLAY_LOD: display_lod_handler(image_digest)})
+def make_handlers(image_digest: str, *, test_only_jobs: bool = False) -> Mapping[str, Handler]:
+    """Every registered job type's handler. The walking-skeleton jobs (XC-WSK-01) are registered
+    only in a test environment (``test_only_jobs``; FN-CFG-07, IDR-31)."""
+    handlers: dict[str, Handler] = {DISPLAY_LOD: display_lod_handler(image_digest)}
+    if test_only_jobs:
+        from jude_worker.jobs.wsk import WSK_EXPORT, WSK_PREPARE, export_handler, prepare_handler
+
+        handlers[WSK_PREPARE] = prepare_handler(image_digest)
+        handlers[WSK_EXPORT] = export_handler(image_digest)
+    return MappingProxyType(handlers)

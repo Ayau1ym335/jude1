@@ -122,12 +122,14 @@ def make_frame(conn: Conn, scan_id: uuid.UUID) -> uuid.UUID:
     return row[0]  # type: ignore[return-value]
 
 
-def make_config(conn: Conn, version: int = 1, state: str = "active") -> int:
+def make_config(
+    conn: Conn, version: int = 1, state: str = "active", *, test_only: bool = True
+) -> int:
     conn.execute(
         """INSERT INTO governance.config_version (version, document, test_only, state,
                controlled, published_by)
-           VALUES (%s, '{"schema": "config/1"}', true, %s, false, %s)""",
-        (version, state, USER),
+           VALUES (%s, '{"schema": "config/1"}', %s, %s, false, %s)""",
+        (version, test_only, state, USER),
     )
     return version
 
@@ -362,7 +364,7 @@ APPROVAL_INSERT = """INSERT INTO governance.approval (design_version_id, geometr
     RETURNING id"""
 
 
-def make_saved_version(conn: Conn) -> tuple[object, ...]:
+def make_saved_version(conn: Conn, *, test_only: bool = True) -> tuple[object, ...]:
     """Seed case -> scan -> frame -> config -> measurement set -> design version.
 
     Returns the approval argument tuple for APPROVAL_INSERT.
@@ -370,7 +372,7 @@ def make_saved_version(conn: Conn) -> tuple[object, ...]:
     case_id = make_case(conn)
     scan_id = make_scan(conn, case_id)
     frame_id = make_frame(conn, scan_id)
-    cfg = make_config(conn)
+    cfg = make_config(conn, test_only=test_only)
     ms = conn.execute(
         """INSERT INTO geometry.measurement_set (frame_id, config_version, landmark_set_sha,
                source_mesh_sha, software_version, created_by) VALUES (%s, %s, %s, %s, '0.0.0', %s)
@@ -405,7 +407,8 @@ def test_approval_pinned_to_version_geometry_sha(conn: Conn) -> None:
 
 
 def test_export_release_requires_reimport_pass(conn: Conn) -> None:
-    args = make_saved_version(conn)
+    # a config that is not test_only: a test_only one may never be released at all (0009)
+    args = make_saved_version(conn, test_only=False)
     approval = conn.execute(APPROVAL_INSERT, args).fetchone()
     assert approval is not None
     insert = """INSERT INTO governance.export (design_version_id, approval_id, stl_sha,
@@ -423,6 +426,18 @@ def test_export_release_requires_reimport_pass(conn: Conn) -> None:
     refused(
         conn, errors.CheckViolation, insert, (*base, None, sha("man"), IDENTITY, True, True, USER)
     )
+
+
+def test_test_only_work_is_never_released(conn: Conn) -> None:  # migration 0009, FN-CFG-07
+    args = make_saved_version(conn)  # under a test_only configuration
+    approval = conn.execute(APPROVAL_INSERT, args).fetchone()
+    assert approval is not None
+    insert = """INSERT INTO governance.export (design_version_id, approval_id, stl_sha,
+                    manifest_sha, export_frame, reimport_passed, released, created_by)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"""
+    base = (args[0], approval[0], sha("stl"), sha("man"), IDENTITY, True)
+    ok(conn, insert, (*base, False, USER))  # recorded, not released
+    refused(conn, errors.RaiseException, insert, (*base, True, USER))
 
 
 def test_single_active_config_version(conn: Conn) -> None:
