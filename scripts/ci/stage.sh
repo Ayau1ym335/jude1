@@ -104,6 +104,12 @@ case "$STAGE" in
     run_pytest "e2e"
     ;;
   performance)  # XC-EXP-BM01: BM-01 trend, report-only until XC-PLT-03 sets budgets
+    # the s6-s8 phantoms are generated, not committed (pinned by hash): build and check them.
+    # A seeded run (ci-selftest) only has to fail, so it skips the minutes of generation.
+    if ! seeded; then
+      uv run --frozen jude-fixtures build
+      uv run --frozen jude-fixtures check
+    fi
     run_pytest "performance"
     ;;
   *)
