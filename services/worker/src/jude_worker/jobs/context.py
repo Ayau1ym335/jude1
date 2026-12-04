@@ -31,6 +31,15 @@ def job_context(job_id: str, job_type: str, payload: Mapping[str, object]) -> It
         log.info("job.finished", extra={"job_id": job_id, "job_type": job_type})
 
 
+def thaw(value: Any) -> Any:
+    """Plain JSON values from the kernel's frozen report (mapping proxies, tuples), recursively."""
+    if isinstance(value, Mapping):
+        return {str(k): thaw(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [thaw(v) for v in value]
+    return value
+
+
 def result_envelope(
     result: OpResult, correlation_id: str, timings_ms: Mapping[str, float] | None = None
 ) -> dict[str, Any]:
@@ -47,8 +56,8 @@ def result_envelope(
         "reason_code": result.reason_code,
         "kernel_version": result.kernel_version,
         "image_digest": result.image_digest,
-        "lib_versions": dict(result.lib_versions),
-        "report": dict(result.report),
+        "lib_versions": thaw(result.lib_versions),
+        "report": thaw(result.report),
         "output_names": sorted(result.outputs),
         "timings_ms": dict(timings_ms or {}),
     }

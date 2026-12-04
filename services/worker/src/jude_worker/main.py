@@ -45,6 +45,17 @@ def image_digest_from_env(env: Mapping[str, str] = os.environ) -> str:
     return digest
 
 
+ENVIRONMENTS = ("production", "test")
+
+
+def environment_from_env(env: Mapping[str, str] = os.environ) -> str:
+    """JUDE_ENVIRONMENT, production or test (FN-CFG-07), with no default."""
+    value = env.get("JUDE_ENVIRONMENT", "")
+    if value not in ENVIRONMENTS:
+        raise RuntimeError("JUDE_ENVIRONMENT must be set to production or test (FN-CFG-07)")
+    return value
+
+
 def health_payload(db_check: DbCheck) -> tuple[int, dict[str, object]]:
     try:
         db_check()
@@ -96,7 +107,7 @@ def main() -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-    handlers = make_handlers(image_digest)
+    handlers = make_handlers(image_digest, test_only_jobs=environment_from_env() == "test")
     jobs = threading.Thread(target=run_jobs, args=(stop, worker_id, limits, handlers), daemon=True)
     jobs.start()
     log.info("worker.started", extra={"port": port, "component": f"{len(handlers)} job types"})

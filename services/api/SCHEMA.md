@@ -69,6 +69,11 @@ When a blob of a case is missing from storage or fails its hash check, FN-BLB-02
 - **Effect:** `authz.ensure_case_writable` refuses changes with 409 `CASE_INTEGRITY_HOLD`, as it refuses archived cases with `CASE_ARCHIVED`. Reads stay allowed.
 - **Recording:** each linked case gets a `blob.integrity_failed` audit event, committed with the hold.
 - **Lifting a hold** is an administrative action of a later task.
+### Test-only release guard (`0009_test_only_release_guard`, XC-WSK-01)
+
+- **The FN-CFG-07 stub of the walking skeleton (IDR-31).** A trigger on `governance.export` refuses `released = true` when the export's approval was given under a `test_only` configuration version. The refusal names `TEST_ONLY_VALUE`.
+- Such an export can still be recorded unreleased. That is how the walking skeleton proves the export path without ever releasing test-only work.
+
 ### Idempotency replay (`0006_idempotency_replay`, TSK-API-01-A)
 
 `ops.idempotency_key` gains two columns:

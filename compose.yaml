@@ -82,6 +82,8 @@ services:
       # Display LOD face budget (PM-10, FN-UIX-02): development value only. It is TBD until
       # BM-04 and the clinic's client inventory (EXT-02, EXT-03); every deployment sets its own.
       JUDE_DISPLAY_LOD_FACES: "100000"
+      # FN-CFG-07: the dev stack is a test environment (walking-skeleton routes, XC-WSK-01)
+      JUDE_ENVIRONMENT: test
     depends_on:
       postgres: { condition: service_healthy }
       storage-fake: { condition: service_healthy }
@@ -110,6 +112,7 @@ services:
       # the deployment passes the pushed image's digest. The dev stack builds locally and has
       # none, so it uses this all-zero placeholder.
       JUDE_IMAGE_DIGEST: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+      JUDE_ENVIRONMENT: test  # FN-CFG-07: registers the walking-skeleton jobs (XC-WSK-01)
     depends_on:
       postgres: { condition: service_healthy }
       storage-fake: { condition: service_healthy }
