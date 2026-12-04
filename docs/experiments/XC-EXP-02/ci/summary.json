@@ -1,0 +1,23 @@
+{
+ "rows": 44,
+ "errors": [],
+ "agreement": {
+  "cases": 31,
+  "compared": 27,
+  "agree": 27,
+  "disagree": [],
+  "oracle_cannot_hold": [
+   "T3:duplicate_faces",
+   "T3:flipped_faces",
+   "T3:nonmanifold_edge",
+   "T3:nonmanifold_vertex"
+  ]
+ },
+ "alpha": {
+  "ours_single_shell": 1.0587843594734354,
+  "cgal_single_shell": 1.030290850789586,
+  "ours_ghost_pair": 0.9565538344096706,
+  "cgal_ghost_pair": 1.0352495165048825
+ },
+ "incremental_all_equal": true
+}

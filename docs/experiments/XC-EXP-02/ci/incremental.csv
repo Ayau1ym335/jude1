@@ -1,0 +1,9 @@
+case,faces,edited_faces,edit,full_count,incremental_count,equal_on_edited_faces,full_median_s,incremental_median_s,incremental_p95_s,speedup
+sphere:4,5120,66,bump,0,0,True,0.012500,0.003329,0.003428,3.8
+sphere:4,5120,66,fold,18,18,True,0.013023,0.003658,0.003730,3.6
+sphere:5,20480,244,bump,0,0,True,0.053943,0.015623,0.015839,3.5
+sphere:5,20480,244,fold,18,18,True,0.054352,0.015697,0.015834,3.5
+sphere:6,81920,892,bump,0,0,True,0.240069,0.076938,0.102944,3.1
+sphere:6,81920,892,fold,18,18,True,0.241232,0.075892,0.076471,3.2
+sphere:7,327680,3380,bump,0,0,True,1.109303,0.398044,0.419877,2.8
+sphere:7,327680,3380,fold,18,18,True,1.118017,0.389790,0.399480,2.9
