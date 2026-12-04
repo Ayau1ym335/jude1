@@ -446,12 +446,14 @@ def request_export(
 ) -> EnqueuedJob:
     """Queue the export of an approved test-only version (its positive, as approved)."""
     row = conn.execute(
-        """SELECT design_version_id, geometry_sha, params_sha, at_utc
+        """SELECT design_version_id, geometry_sha, params_sha, at_utc, reapproval_required
              FROM governance.approval WHERE id = %s""",
         (approval_id,),
     ).fetchone()
     if row is None:
         raise ApiError("NOT_FOUND")
+    if row[4]:
+        raise ApiError("REAPPROVAL_REQUIRED")  # export gate E4 (FR-141), as FN-EXP-01
     v = _version(conn, row[0])
     if not v["test_only"]:
         raise ApiError("TEST_ONLY_VALUE")

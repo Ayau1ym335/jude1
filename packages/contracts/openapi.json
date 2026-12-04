@@ -655,6 +655,71 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "PublishRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional note",
+            "title": "Comment"
+          }
+        },
+        "title": "PublishRequest",
+        "type": "object"
+      },
+      "Published": {
+        "additionalProperties": false,
+        "properties": {
+          "changed_sections": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed Sections",
+            "type": "array"
+          },
+          "controlled": {
+            "title": "Controlled",
+            "type": "boolean"
+          },
+          "diff_sha": {
+            "description": "SHA-256 of the RFC 8785 JSON of the diff",
+            "title": "Diff Sha",
+            "type": "string"
+          },
+          "reapproval_flagged": {
+            "description": "Approvals now needing re-approval (FR-141)",
+            "title": "Reapproval Flagged",
+            "type": "integer"
+          },
+          "state": {
+            "description": "active, or pending_approval (second person, FN-CFG-03)",
+            "title": "State",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "state",
+          "diff_sha",
+          "controlled",
+          "changed_sections",
+          "reapproval_flagged"
+        ],
+        "title": "Published",
+        "type": "object"
+      },
       "SectionEdit": {
         "additionalProperties": false,
         "properties": {
@@ -1079,6 +1144,122 @@
           }
         },
         "summary": "Create Draft"
+      }
+    },
+    "/api/v1/config/draft/publish": {
+      "post": {
+        "operationId": "publish_draft",
+        "parameters": [
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          },
+          {
+            "description": "Version the edit is based on (ETag)",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Version the edit is based on (ETag)",
+              "title": "If-Match"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Published"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No open draft"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "VERSION_CONFLICT"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CONFIG_SCHEMA, TEST_ONLY_VALUE, PRIVACY_RECORD_REQUIRED"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IF_MATCH_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Publish Draft"
       }
     },
     "/api/v1/config/draft/sections/{section}": {

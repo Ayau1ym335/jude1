@@ -93,6 +93,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/config/draft/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish Draft */
+        post: operations["publish_draft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/config/draft/sections/{section}": {
         parameters: {
             query?: never;
@@ -461,6 +478,38 @@ export interface components {
             csrf_token: string;
             user: components["schemas"]["SessionUser"];
         };
+        /** PublishRequest */
+        PublishRequest: {
+            /**
+             * Comment
+             * @description Optional note
+             */
+            comment?: string | null;
+        };
+        /** Published */
+        Published: {
+            /** Changed Sections */
+            changed_sections: string[];
+            /** Controlled */
+            controlled: boolean;
+            /**
+             * Diff Sha
+             * @description SHA-256 of the RFC 8785 JSON of the diff
+             */
+            diff_sha: string;
+            /**
+             * Reapproval Flagged
+             * @description Approvals now needing re-approval (FR-141)
+             */
+            reapproval_flagged: number;
+            /**
+             * State
+             * @description active, or pending_approval (second person, FN-CFG-03)
+             */
+            state: string;
+            /** Version */
+            version: number;
+        };
         /** SectionEdit */
         SectionEdit: {
             /**
@@ -779,6 +828,80 @@ export interface operations {
                 };
             };
             /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_draft: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+                /** @description Version the edit is based on (ETag) */
+                "If-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Published"];
+                };
+            };
+            /** @description No open draft */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description VERSION_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CONFIG_SCHEMA, TEST_ONLY_VALUE, PRIVACY_RECORD_REQUIRED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IF_MATCH_REQUIRED */
             428: {
                 headers: {
                     [name: string]: unknown;
