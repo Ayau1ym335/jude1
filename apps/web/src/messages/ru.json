@@ -41,5 +41,16 @@
   "viewer.axisLeft": "Л",
   "viewer.axisLeftTitle": "Левая сторона пациента",
   "viewer.axisRight": "П",
-  "viewer.axisRightTitle": "Правая сторона пациента"
+  "viewer.axisRightTitle": "Правая сторона пациента",
+  "about.heading": "О программе",
+  "about.loading": "Загрузка…",
+  "about.unavailable": "Сервер недоступен. Сведения о программе будут показаны после повторной попытки.",
+  "about.intendedUseTitle": "Назначение программы",
+  "about.intendedUseNotApproved": "Утверждённый текст назначения программы ещё не добавлен в эту сборку.",
+  "about.statementVersion": "Версия текста:",
+  "about.buildVersion": "Версия сборки",
+  "about.apiVersion": "Версия API",
+  "nav.main": "Основная навигация",
+  "nav.about": "О программе",
+  "nav.caseSteps": "Шаги работы с делом"
 }

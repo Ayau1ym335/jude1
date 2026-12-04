@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { AppHeader } from "../features/uix/AppHeader";
 import { t } from "../i18n";
 
 export const metadata = {
@@ -9,7 +10,10 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        <AppHeader />
+        {children}
+      </body>
     </html>
   );
 }
