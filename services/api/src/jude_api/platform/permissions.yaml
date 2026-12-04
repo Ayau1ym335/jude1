@@ -77,3 +77,4 @@ public:
   - [POST, /api/v1/auth/login]
   - [POST, /api/v1/auth/logout]  # FN-IAM-03: idempotent, any session may end itself
   - [GET, /api/v1/openapi.json]
+  - [GET, /api/v1/about]  # FN-UIX-01: the sign-in screen shows SAF-01 before sign-in
