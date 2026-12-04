@@ -68,6 +68,7 @@ def client(url: str, store: Any) -> TestClient:
     )
     app.dependency_overrides[deps.case_access] = lambda: lambda w, case_id: True
     app.dependency_overrides[blb.blob_store] = lambda: store
+    app.dependency_overrides[config_safety.environment] = lambda: "test"
     app.dependency_overrides[display.budget_dependency] = lambda: pipeline.TEST_CONFIG["display"][
         "faces"
     ]
@@ -244,3 +245,30 @@ def test_an_open_scan_that_cannot_close_is_recorded_as_a_failed_regeneration(
     assert events(url, case_id)[-1] == "design.regeneration_failed"
     job = api.get(f"/api/v1/jobs/{r.json()['job_id']}").json()
     assert job["error_code"] == "OP_REJECTED_OPEN_BOUNDARY"
+
+
+def test_completion_criterion_cfg02_controlled_change_requires_reapproval_before_export(
+    url: str, tmp_path: Path
+) -> None:
+    """FN-CFG-02 / FR-141 (rule G-07, export gate E4): after a controlled change is published,
+    exporting a design approved under the older version answers REAPPROVAL_REQUIRED."""
+    store = FilesystemBlobStore(tmp_path)
+    api = client(url, store)
+    r = api.post(f"{DEV}/runs", content=(T2 / "mesh.stl").read_bytes(),
+                 headers={**key(), "Content-Type": "application/octet-stream"})  # fmt: skip
+    case_id = r.json()["case_id"]
+    work(url, store)
+    version_id = api.get(f"{DEV}/runs/{case_id}").json()["version"]["id"]
+    approval_id = api.post(f"{DEV}/versions/{version_id}/approve", headers=key()).json()[
+        "approval_id"
+    ]
+    draft = api.post("/api/v1/config/draft", json={"test_only": True}, headers=key())
+    assert draft.status_code == 201, draft.text
+    edit = api.put("/api/v1/config/draft/sections/reimport_tolerance_mm", json={"value": 0.0001},
+                   headers={**key(), "If-Match": '"1"'})  # fmt: skip
+    assert edit.status_code == 200, edit.text
+    pub = api.post("/api/v1/config/draft/publish", json={}, headers={**key(), "If-Match": '"2"'})
+    assert pub.status_code == 201 and pub.json()["controlled"] is True
+    assert pub.json()["reapproval_flagged"] >= 1
+    refused = api.post(f"{DEV}/approvals/{approval_id}/export", headers=key())
+    assert (refused.status_code, refused.json()["error"]) == (409, "REAPPROVAL_REQUIRED")

@@ -5,6 +5,7 @@
     POST /api/v1/config/draft                   create it (copy of the active version, or all
                                                 NOT_SET); returns the open draft if one exists
     PUT  /api/v1/config/draft/sections/{name}   replace one section (If-Match: the revision)
+    POST /api/v1/config/draft/publish           publish it as version n+1 (FN-CFG-02)
 
 Refusals: 422 CONFIG_SCHEMA (one gate per JSON pointer), 422 TEST_ONLY_VALUE (a test_only draft
 in production), 409 VERSION_CONFLICT, 428 IF_MATCH_REQUIRED, 404 NOT_FOUND.
@@ -15,11 +16,11 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Path, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from jude_api.domain.cfg import drafts
+from jude_api.domain.cfg import drafts, publish
 from jude_api.domain.cfg.schema import SCHEMA, SECTIONS
 from jude_api.platform.authz import ActionCheck
 from jude_api.platform.config_safety import environment
-from jude_api.platform.deps import Db, Requester
+from jude_api.platform.deps import Clock, Db, Requester
 from jude_api.platform.errors import ApiError
 from jude_api.platform.idempotency import IDEMPOTENT_RESPONSES, IdempotentRequest, IfMatch, etag
 from jude_api.platform.schemas import ERROR_RESPONSES, ErrorResponse
@@ -34,6 +35,21 @@ SECTION_PATTERN = "^(" + "|".join(sorted(SECTIONS)) + ")$"
 class DraftRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     test_only: bool = Field(description="Mark the draft as test fixtures (refused in production)")
+
+
+class PublishRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    comment: str | None = Field(default=None, max_length=500, description="Optional note")
+
+
+class Published(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int
+    state: str = Field(description="active, or pending_approval (second person, FN-CFG-03)")
+    diff_sha: str = Field(description="SHA-256 of the RFC 8785 JSON of the diff")
+    controlled: bool
+    changed_sections: list[str]
+    reapproval_flagged: int = Field(description="Approvals now needing re-approval (FR-141)")
 
 
 class SectionEdit(BaseModel):
@@ -107,4 +123,38 @@ def edit_section(
             conn, who, section, body.value, expected_revision=expected, environment=env
         ),
         response_model=Draft,
+    )
+
+
+@router.post(
+    "/draft/publish",
+    response_model=Published,
+    status_code=201,
+    responses={
+        **IDEMPOTENT_RESPONSES,
+        404: {"model": ErrorResponse, "description": "No open draft"},
+        409: {"model": ErrorResponse, "description": "VERSION_CONFLICT"},
+        422: {
+            "model": ErrorResponse,
+            "description": "CONFIG_SCHEMA, TEST_ONLY_VALUE, PRIVACY_RECORD_REQUIRED",
+        },
+        428: {"model": ErrorResponse, "description": "IF_MATCH_REQUIRED"},
+    },
+)
+def publish_draft(
+    body: PublishRequest,
+    who: Annotated[Requester, Depends(ActionCheck("FN-CFG-02"))],
+    idem: IdempotentRequest,
+    expected: IfMatch,
+    conn: Db,
+    env: Environment,
+    now: Clock,
+) -> Response:
+    return idem.run(
+        conn,
+        lambda: publish.publish(
+            conn, who, expected_revision=expected, comment=body.comment, environment=env, now=now()
+        ),
+        response_model=Published,
+        status_code=201,
     )
