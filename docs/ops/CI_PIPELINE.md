@@ -22,7 +22,7 @@
 | oracle | nightly / `oracle` | nightly 02:17 UTC, dispatch, tags `v*` | release | gate only (`-m oracle`) | TSK-OPS-07-C (oracle container) |
 | security | nightly / `security` | nightly, dispatch, tags | release | `-m security` tests; vulnerability gate over the shipped closures: no unaccepted advisory with CVSS ≥ 7.0 (SD-04, OSV.dev, `tools/vulns/vuln_scan.py`, `reports/vulns.json`, acceptances in `tools/vulns/accepted.json` with a named approver and expiry; TSK-OPS-03-C). Every PR also runs the scan informationally in `lint`. The licence allow-list runs merge-blocking in `lint` (TSK-OPS-02-C). | TSK-OPS-12-C |
 | e2e | nightly / `e2e` | nightly, dispatch, tags | release | gate only (`-m e2e`) | TSK-OPS-08-C (Playwright UC-02…UC-10) |
-| performance | nightly / `performance` | nightly, dispatch, tags | report only (`continue-on-error`) | gate only (`-m performance`) | XC-EXP-BM01 (BM-01 trend); budgets from XC-PLT-03 |
+| performance | nightly / `performance` | nightly, dispatch, tags | report only (`continue-on-error`) | gate only (`-m performance`); generates and hash-checks the s6–s8 phantoms first (`jude-fixtures build`, `check`), except on a seeded run | XC-EXP-BM01 (BM-01 trend); budgets from XC-PLT-03 |
 
 "Gate only" means the stage runs, collects its seeded test and goes green or red; the owning task adds the real content to that stage's branch in `stage.sh`. A stage is never removed to make a build pass.
 
