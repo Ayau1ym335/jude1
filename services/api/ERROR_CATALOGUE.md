@@ -123,6 +123,10 @@ The user delegated these non-clinical choices to engineering. They were signed o
   - Every skeleton value is a configuration fixture: the unit, face cap, frame matrices, base plane and extension, work budgets, statements and checklist. They live in `domain/wsk/test_config.json` and are stored as a `test_only` configuration version.
   - An export under a `test_only` approval is recorded but never released. Migration 0009 refuses the release with `TEST_ONLY_VALUE`.
   - The approval's measurement set has no landmarks yet, so its `landmark_set_sha` is the hash of a fixed test-only marker. Its prescription is a synthetic placeholder file labelled `test_only`.
+- **`FACE_FLIPPED` (kind `kernel`)** was added for FN-KOP-13 (TSK-KOP-13-K, 2026-12-04).
+  - ALG-50 rejects an op that turns a face over (n_f · n_f' ≤ 0, exact near zero per IDR-18), but the FS names only `NON_FINITE`, `SELF_INTERSECTION_CREATED` and `SIGN_CHECK_FAILED`.
+  - A flipped face does not have to intersect anything, so reusing `SELF_INTERSECTION_CREATED` would misreport the cause.
+  - A face that collapses to zero area is reported the same way.
 - **Account requests reuse `REQUEST_INVALID`** (TSK-IAM-05-B, 2026-11-24). An initial password shorter than 12 characters, or a login outside `[a-z0-9][a-z0-9._@-]{0,63}` after trimming and case-folding, answers 422 `REQUEST_INVALID` with the field as gate detail. No new code was added. FN-IAM-05's own codes (`NAME_REQUIRED`, `LOGIN_TAKEN`, `LAST_ADMIN`) keep their FS meaning.
 - **Two codes added for FN-API-01** (TSK-API-01-A, 2026-11-24). FN-API-01 names `IDEMPOTENCY_KEY_REQUIRED` and `VERSION_CONFLICT`, but its algorithm has two more outcomes, and each needs a code:
   - **`IDEMPOTENCY_KEY_REUSED` (422):** the same key is sent with a different request (method, path or body). Replaying the stored response would answer a request the client did not make.

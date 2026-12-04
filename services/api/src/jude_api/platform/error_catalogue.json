@@ -281,6 +281,15 @@
         "FN-KIO-01 (notice 'extension mismatch')"
       ]
     },
+    "FACE_FLIPPED": {
+      "http_status": null,
+      "kind": "kernel",
+      "http_source": "not an HTTP refusal (OpResult reason_code)",
+      "message_key": "error.face_flipped",
+      "sources": [
+        "FN-KOP-13"
+      ]
+    },
     "FACE_LIMIT": {
       "http_status": 413,
       "kind": "refusal",
