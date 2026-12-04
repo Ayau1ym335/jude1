@@ -42,6 +42,7 @@ EXPECTED_TABLES = {
     ("geometry", "design_version"),
     ("geometry", "operation"),
     ("geometry", "validity_report"),
+    ("governance", "config_draft"),
     ("governance", "config_version"),
     ("governance", "measurement_definition"),
     ("governance", "approval"),

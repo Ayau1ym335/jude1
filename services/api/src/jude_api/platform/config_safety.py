@@ -41,3 +41,8 @@ def check_no_test_only_in_production(conn: psycopg.Connection[Any], environment:
     if row is not None and int(row[0]) > 0:
         log.critical("config.test_value_in_prod", extra={"error_code": TEST_VALUE_IN_PROD})
         raise ConfigSafetyError(TEST_VALUE_IN_PROD)
+
+
+def environment() -> str:
+    """The deployment environment as a request dependency (overridden in tests)."""
+    return environment_from_env()

@@ -69,6 +69,14 @@ When a blob of a case is missing from storage or fails its hash check, FN-BLB-02
 - **Effect:** `authz.ensure_case_writable` refuses changes with 409 `CASE_INTEGRITY_HOLD`, as it refuses archived cases with `CASE_ARCHIVED`. Reads stay allowed.
 - **Recording:** each linked case gets a `blob.integrity_failed` audit event, committed with the hold.
 - **Lifting a hold** is an administrative action of a later task.
+### Configuration draft (`0010_config_draft`, TSK-CFG-01-B)
+
+- **`governance.config_draft`** holds the one open draft the technician edits before publication (FN-CFG-01 / FN-CFG-02). A unique index on a constant allows a single row.
+- `base_version` is the active version it was copied from, or NULL for an empty draft. `document` is a whole config/1 document, validated by the API on every edit.
+- `revision` increases with every edit and is the draft's ETag for If-Match.
+- `app_rw` may delete the row: publication or discard removes the draft.
+- Draft edits are not audited; publication is.
+
 ### Test-only release guard (`0009_test_only_release_guard`, XC-WSK-01)
 
 - **The FN-CFG-07 stub of the walking skeleton (IDR-31).** A trigger on `governance.export` refuses `released = true` when the export's approval was given under a `test_only` configuration version. The refusal names `TEST_ONLY_VALUE`.

@@ -127,6 +127,13 @@ The user delegated these non-clinical choices to engineering. They were signed o
   - ALG-50 rejects an op that turns a face over (n_f · n_f' ≤ 0, exact near zero per IDR-18), but the FS names only `NON_FINITE`, `SELF_INTERSECTION_CREATED` and `SIGN_CHECK_FAILED`.
   - A flipped face does not have to intersect anything, so reusing `SELF_INTERSECTION_CREATED` would misreport the cause.
   - A face that collapses to zero area is reported the same way.
+- **The shapes of the config/1 sections** (TSK-CFG-01-B, 2026-12-04). This decision was delegated by the product owner ("derive from consumers").
+  - FN-CFG-01 names 18 sections, but their fields are specified only where a consuming function pins them: plausible_bbox_mm, positive_base, export_frame, display_decimals, time_zone, security, real_patient_data_enabled.
+  - Every other section has the smallest shape its consumer's algorithm needs, as stated in `domain/cfg/schema.py`. For example, quality_gate is a list of {metric from the integrity report, threshold, action block|warn}, and review_checklist is {version, items[{CHK id, text}]}.
+  - `privacy_records` holds FN-CFG-08's two record IDs.
+  - Every section is "NOT_SET" or its exact type, and the schema has no `default`.
+  - Cross-field rules (unique codes, min ≤ max, a right-handed export permutation, a non-zero normal, a known time zone) answer `CONFIG_SCHEMA` with JSON pointers.
+  - A shape changes by schema version and migration (config/2, IF-07).
 - **Account requests reuse `REQUEST_INVALID`** (TSK-IAM-05-B, 2026-11-24). An initial password shorter than 12 characters, or a login outside `[a-z0-9][a-z0-9._@-]{0,63}` after trimming and case-folding, answers 422 `REQUEST_INVALID` with the field as gate detail. No new code was added. FN-IAM-05's own codes (`NAME_REQUIRED`, `LOGIN_TAKEN`, `LAST_ADMIN`) keep their FS meaning.
 - **Two codes added for FN-API-01** (TSK-API-01-A, 2026-11-24). FN-API-01 names `IDEMPOTENCY_KEY_REQUIRED` and `VERSION_CONFLICT`, but its algorithm has two more outcomes, and each needs a code:
   - **`IDEMPOTENCY_KEY_REUSED` (422):** the same key is sent with a different request (method, path or body). Replaying the stored response would answer a request the client did not make.

@@ -50,6 +50,9 @@ Each report states its own hardware, image digest, versions, runs and medians / 
 
 **0 violations** against the licence policy (ADR-011 + TD-23).
 
+**Changes after sign-off** (each a reviewed change, `soup.csv` regenerated):
+- 2026-12-04, TSK-CFG-01-B: `jude-api` adds `jsonschema` 4.26.0 to validate config/1. The same version is already locked and shipped by the worker. Its closure (attrs, jsonschema-specifications, referencing, rpds-py) is now also listed under `jude-api`: 103 rows, 0 violations. No new package or version enters the product.
+
 **Freeze rule:** adding, removing or upgrading a shipped package after sign-off is a reviewed change. It regenerates `soup.csv`, passes the licence check and re-runs the experiment that justified the package: X-06 for numba, X-01 for fast-simplification, X-02 for the self-intersection path. The lock files (`uv.lock`, `pnpm-lock.yaml`) are the enforcement: CI installs only with `uv sync --locked` and `pnpm install --frozen-lockfile`.
 
 ## 5. Open items carried
