@@ -6,7 +6,7 @@
 | Requirements | FR-171, VER-08 |
 | Date | 2026-12-04 |
 | Scope | The shipped detector FN-KVL-05 (main at ab5d569 + this harness), Python 3.12, linux/amd64. Synthetic inputs only; the real-scan part is XC-EXP-02R (after VER-22). |
-| Status | **Proposed.** Awaiting the engineering lead's sign-off (§7). |
+| Status | **Accepted.** The engineering lead signed on 2026-12-04 (§7). |
 
 ## 1. Question
 
@@ -135,7 +135,14 @@ The speed-up falls as m grows because **the incremental call still builds the BV
 
 | Role | Name | Date | Decision |
 |---|---|---|---|
-| Engineering lead | | | ☐ Accept §6 ☐ Accept with changes ☐ Reject |
+| Engineering lead | Ayau | 2026-12-04 | ☑ Accept §6 ☐ Accept with changes ☐ Reject |
+
+**Form of approval:** an answer in the implementation session on 2026-12-04 ("Accept §6"), given after the results and this report were presented.
+
+**Effect:**
+- TD-05 keeps the own detector (ALG-11) as decided, with CGAL as the CI oracle only. This is evidence for XC-EXP-LOCK.
+- TQ-22 stays open until the incremental check reuses the BVH (follow-up for FN-KOP-13).
+- The real-scan part is XC-EXP-02R.
 
 ## 8. Reproduce
 
