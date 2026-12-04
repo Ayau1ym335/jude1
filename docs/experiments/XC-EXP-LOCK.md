@@ -7,7 +7,7 @@
 | Gate | IDR-33 |
 | Date | 2026-12-04 |
 | Evidence | X-01, X-02, X-06 and X-08 (all signed), plus BM-01 for scale |
-| Status | **Proposed.** Awaiting the engineering lead's sign-off (§6). |
+| Status | **Accepted.** The engineering lead signed on 2026-12-04 (§6). |
 
 ## 1. Question
 
@@ -63,4 +63,11 @@ Each report states its own hardware, image digest, versions, runs and medians / 
 
 | Role | Name | Date | Decision |
 |---|---|---|---|
-| Engineering lead | | | ☐ Accept §3–§4 ☐ Accept with changes ☐ Reject |
+| Engineering lead | Ayau | 2026-12-04 | ☑ Accept §3–§4 ☐ Accept with changes ☐ Reject |
+
+**Form of approval:** an answer in the implementation session on 2026-12-04 ("Accept §3–§4"), given after this document and the SOUP list were presented.
+
+**Effect:**
+- The choices in §3 are locked for the MVP, and `soup.csv` is the frozen SOUP baseline (SEC-09).
+- Changes follow the freeze rule in §4.
+- The items in §5 stay open with their owners.
