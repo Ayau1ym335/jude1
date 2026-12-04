@@ -7,13 +7,18 @@ from jude_kernel.k06_ops.display_lod import (
     display_lod,
     encode_display_mesh,
 )
+from jude_kernel.k06_ops.guard import GuardReport, flipped_faces, guard_outcome, post_op_guard
 
 __all__ = [
     "Closure",
     "DisplayLod",
+    "GuardReport",
     "close_base",
     "decode_display_mesh",
     "display_lod",
     "encode_display_mesh",
+    "flipped_faces",
+    "guard_outcome",
+    "post_op_guard",
     "triangulate_polygon",
 ]
