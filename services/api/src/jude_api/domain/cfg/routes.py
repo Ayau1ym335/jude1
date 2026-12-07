@@ -6,17 +6,24 @@
                                                 NOT_SET); returns the open draft if one exists
     PUT  /api/v1/config/draft/sections/{name}   replace one section (If-Match: the revision)
     POST /api/v1/config/draft/publish           publish it as version n+1 (FN-CFG-02)
+    GET  /api/v1/config/versions                published versions, newest first (FN-CFG-03)
+    GET  /api/v1/config/versions/{version}      one version with its diff (FN-CFG-03)
+    POST /api/v1/config/versions/{version}/approve
+                                                second person: approve or refuse a pending
+                                                controlled change (FN-CFG-03)
 
 Refusals: 422 CONFIG_SCHEMA (one gate per JSON pointer), 422 TEST_ONLY_VALUE (a test_only draft
-in production), 409 VERSION_CONFLICT, 428 IF_MATCH_REQUIRED, 404 NOT_FOUND.
+in production), 409 VERSION_CONFLICT, 428 IF_MATCH_REQUIRED, 404 NOT_FOUND; approval also
+403 SELF_APPROVAL_FORBIDDEN and 409 NOT_PENDING.
 """
 
-from typing import Annotated, Any
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from jude_api.domain.cfg import drafts, publish
+from jude_api.domain.cfg import approve, drafts, publish
 from jude_api.domain.cfg.schema import SCHEMA, SECTIONS
 from jude_api.platform.authz import ActionCheck
 from jude_api.platform.config_safety import environment
@@ -28,6 +35,8 @@ from jude_api.platform.schemas import ERROR_RESPONSES, ErrorResponse
 PREFIX = "/api/v1/config"
 router = APIRouter(prefix=PREFIX, responses=ERROR_RESPONSES)
 Technician = Annotated[Requester, Depends(ActionCheck("FN-CFG-01"))]
+Approver = Annotated[Requester, Depends(ActionCheck("FN-CFG-03"))]
+VersionNumber = Annotated[int, Path(ge=1, description="Configuration version number")]
 Environment = Annotated[str, Depends(environment)]
 SECTION_PATTERN = "^(" + "|".join(sorted(SECTIONS)) + ")$"
 
@@ -50,6 +59,49 @@ class Published(BaseModel):
     controlled: bool
     changed_sections: list[str]
     reapproval_flagged: int = Field(description="Approvals now needing re-approval (FR-141)")
+
+
+class DecisionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["approve", "refuse"]
+    reason: str | None = Field(
+        default=None, max_length=500, description="Required to refuse; optional to approve"
+    )
+
+    @model_validator(mode="after")
+    def _refusal_has_reason(self) -> "DecisionRequest":
+        if self.decision == "refuse" and not (self.reason and self.reason.strip()):
+            raise ValueError("a refusal needs a reason")
+        return self
+
+
+class Decided(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int
+    state: Literal["active", "refused"]
+    diff_sha: str | None
+    reapproval_flagged: int = Field(description="Approvals now needing re-approval (FR-141)")
+
+
+class VersionSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int
+    state: str = Field(description="active, superseded, pending_approval or refused")
+    test_only: bool
+    controlled: bool
+    diff_sha: str | None
+    changed_sections: list[str]
+    comment: str | None
+    published_by: str
+    published_at: datetime
+    base_version: int | None = Field(description="The version active when it was published")
+    decided_by: str | None = Field(description="Second person who approved or refused it")
+    decided_at: datetime | None
+    decision_reason: str | None
+
+
+class VersionDetail(VersionSummary):
+    diff: dict[str, Any] | None = Field(description='{section: {"from": old, "to": new}}')
 
 
 class SectionEdit(BaseModel):
@@ -157,4 +209,83 @@ def publish_draft(
         ),
         response_model=Published,
         status_code=201,
+    )
+
+
+_VERSION_COLUMNS = (
+    "version, state, test_only, controlled, diff_sha, diff, comment, published_by, published_at,"
+    " base_version, decided_by, decided_at, decision_reason"
+)
+
+
+def _version(row: tuple[Any, ...]) -> dict[str, Any]:
+    (version, state, test_only, controlled, sha, changes, comment, published_by, published_at,
+     base_version, decided_by, decided_at, reason) = row  # fmt: skip
+    return {
+        "version": version,
+        "state": state,
+        "test_only": test_only,
+        "controlled": controlled,
+        "diff_sha": sha,
+        "diff": changes,
+        "changed_sections": sorted(changes or {}),
+        "comment": comment,
+        "published_by": str(published_by),
+        "published_at": published_at,
+        "base_version": base_version,
+        "decided_by": str(decided_by) if decided_by else None,
+        "decided_at": decided_at,
+        "decision_reason": reason,
+    }
+
+
+@router.get("/versions", response_model=list[VersionSummary])
+def list_versions(who: Approver, conn: Db) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        f"SELECT {_VERSION_COLUMNS} FROM governance.config_version ORDER BY version DESC"  # noqa: S608 - constant column list
+    ).fetchall()
+    return [{k: v for k, v in _version(tuple(r)).items() if k != "diff"} for r in rows]
+
+
+@router.get(
+    "/versions/{version}",
+    response_model=VersionDetail,
+    responses={404: {"model": ErrorResponse, "description": "No such version"}},
+)
+def get_version(version: VersionNumber, who: Approver, conn: Db) -> dict[str, Any]:
+    row = conn.execute(
+        f"SELECT {_VERSION_COLUMNS} FROM governance.config_version WHERE version = %s",  # noqa: S608 - constant column list
+        (version,),
+    ).fetchone()
+    if row is None:
+        raise ApiError("NOT_FOUND")
+    return _version(tuple(row))
+
+
+@router.post(
+    "/versions/{version}/approve",
+    response_model=Decided,
+    status_code=200,
+    responses={
+        **IDEMPOTENT_RESPONSES,
+        403: {"model": ErrorResponse, "description": "SELF_APPROVAL_FORBIDDEN"},
+        404: {"model": ErrorResponse, "description": "No such version"},
+        409: {"model": ErrorResponse, "description": "NOT_PENDING, VERSION_CONFLICT"},
+    },
+)
+def decide_version(
+    version: VersionNumber,
+    body: DecisionRequest,
+    who: Approver,
+    idem: IdempotentRequest,
+    conn: Db,
+    now: Clock,
+) -> Response:
+    approve.check_not_author(conn, who, version, now=now())
+    return idem.run(
+        conn,
+        lambda: approve.decide(
+            conn, who, version, decision=body.decision, reason=body.reason, now=now()
+        ),
+        response_model=Decided,
     )

@@ -17,7 +17,8 @@ Publishing turns the open draft into version n+1, in one transaction:
 4. **Second person** (DEC-020, optional): when the active version has
    second_person_config_approval = true, a controlled change is stored as
    ``pending_approval``. The active version stays active until another user approves it
-   (FN-CFG-03). Otherwise version n+1 becomes active and the previous active version
+   (FN-CFG-03), which needs ``base_version`` (the version active at publication) to still be
+   active. Otherwise version n+1 becomes active and the previous active version
    ``superseded``. A controlled change records controlled_last_changed_by / at.
 5. **Re-approval (FR-141, rule G-07):** when a controlled change becomes active, every
    approval under an older configuration version without a released export gets
@@ -69,6 +70,19 @@ def diff(active: dict[str, Any] | None, draft: dict[str, Any]) -> dict[str, Any]
 
 def diff_sha(changes: dict[str, Any]) -> str:
     return hashlib.sha256(jcs_bytes(changes)).hexdigest()
+
+
+def flag_reapprovals(conn: psycopg.Connection[Any], version: int) -> int:
+    """Step 5 (FR-141, G-07): approvals under an older version without a released export."""
+    return conn.execute(
+        """
+        UPDATE governance.approval a SET reapproval_required = true
+         WHERE a.config_version < %s AND NOT a.reapproval_required
+           AND NOT EXISTS (SELECT 1 FROM governance.export e
+                            WHERE e.approval_id = a.id AND e.released)
+        """,
+        (version,),
+    ).rowcount
 
 
 def _privacy_problems(document: dict[str, Any]) -> list[str]:
@@ -133,13 +147,14 @@ def publish(
     conn.execute(
         """
         INSERT INTO governance.config_version
-               (version, document, test_only, state, diff, diff_sha, controlled,
+               (version, base_version, document, test_only, state, diff, diff_sha, controlled,
                 controlled_last_changed_by, controlled_last_changed_at, comment, published_by,
                 published_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             version,
+            base_version,
             Jsonb(document),
             bool(document["test_only"]),
             state,
@@ -153,17 +168,7 @@ def publish(
             now,
         ),
     )
-    flagged = 0
-    if controlled and state == "active":
-        flagged = conn.execute(
-            """
-            UPDATE governance.approval a SET reapproval_required = true
-             WHERE a.config_version < %s AND NOT a.reapproval_required
-               AND NOT EXISTS (SELECT 1 FROM governance.export e
-                                WHERE e.approval_id = a.id AND e.released)
-            """,
-            (version,),
-        ).rowcount
+    flagged = flag_reapprovals(conn, version) if controlled and state == "active" else 0
     conn.execute("DELETE FROM governance.config_draft WHERE id = %s", (draft_id,))
     summary = {
         "version": version,

@@ -69,6 +69,14 @@ When a blob of a case is missing from storage or fails its hash check, FN-BLB-02
 - **Effect:** `authz.ensure_case_writable` refuses changes with 409 `CASE_INTEGRITY_HOLD`, as it refuses archived cases with `CASE_ARCHIVED`. Reads stay allowed.
 - **Recording:** each linked case gets a `blob.integrity_failed` audit event, committed with the hold.
 - **Lifting a hold** is an administrative action of a later task.
+### Configuration decision (`0011_config_decision`, TSK-CFG-03-B)
+
+A controlled change published while `second_person_config_approval` is on waits as `pending_approval` until another technician decides (FN-CFG-03). `governance.config_version` gains four columns:
+- `base_version`: the version that was active when this one was published. Approval needs it to still be active, else 409 `VERSION_CONFLICT`: the pending document would drop the changes of a later publication.
+- `decided_by` and `decided_at`: who approved or refused, and when. A CHECK keeps them set together.
+- `decision_reason`: the reviewer's reason. It is required to refuse (API rule), and may only be set with a decision (CHECK).
+- **States:** an approved version becomes `active` and the previous one `superseded`; a refused one becomes `refused` and stays inactive. The publisher cannot decide on their own version (403 `SELF_APPROVAL_FORBIDDEN`).
+
 ### Configuration draft (`0010_config_draft`, TSK-CFG-01-B)
 
 - **`governance.config_draft`** holds the one open draft the technician edits before publication (FN-CFG-01 / FN-CFG-02). A unique index on a constant allows a single row.
