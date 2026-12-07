@@ -161,6 +161,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/config/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Versions */
+        get: operations["list_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/config/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Version */
+        get: operations["get_version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/config/versions/{version}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Version */
+        post: operations["decide_version"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -265,6 +316,36 @@ export interface components {
              * @enum {string}
              */
             role: "technician" | "clinic_admin";
+        };
+        /** Decided */
+        Decided: {
+            /** Diff Sha */
+            diff_sha: string | null;
+            /**
+             * Reapproval Flagged
+             * @description Approvals now needing re-approval (FR-141)
+             */
+            reapproval_flagged: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "refused";
+            /** Version */
+            version: number;
+        };
+        /** DecisionRequest */
+        DecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "refuse";
+            /**
+             * Reason
+             * @description Required to refuse; optional to approve
+             */
+            reason?: string | null;
         };
         /**
          * DisplayLodResponse
@@ -601,6 +682,95 @@ export interface components {
              * @enum {string}
              */
             role: "technician" | "clinic_admin";
+        };
+        /** VersionDetail */
+        VersionDetail: {
+            /**
+             * Base Version
+             * @description The version active when it was published
+             */
+            base_version: number | null;
+            /** Changed Sections */
+            changed_sections: string[];
+            /** Comment */
+            comment: string | null;
+            /** Controlled */
+            controlled: boolean;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Decided By
+             * @description Second person who approved or refused it
+             */
+            decided_by: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /**
+             * Diff
+             * @description {section: {"from": old, "to": new}}
+             */
+            diff: {
+                [key: string]: unknown;
+            } | null;
+            /** Diff Sha */
+            diff_sha: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Published By */
+            published_by: string;
+            /**
+             * State
+             * @description active, superseded, pending_approval or refused
+             */
+            state: string;
+            /** Test Only */
+            test_only: boolean;
+            /** Version */
+            version: number;
+        };
+        /** VersionSummary */
+        VersionSummary: {
+            /**
+             * Base Version
+             * @description The version active when it was published
+             */
+            base_version: number | null;
+            /** Changed Sections */
+            changed_sections: string[];
+            /** Comment */
+            comment: string | null;
+            /** Controlled */
+            controlled: boolean;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Decided By
+             * @description Second person who approved or refused it
+             */
+            decided_by: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+            /** Diff Sha */
+            diff_sha: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Published By */
+            published_by: string;
+            /**
+             * State
+             * @description active, superseded, pending_approval or refused
+             */
+            state: string;
+            /** Test Only */
+            test_only: boolean;
+            /** Version */
+            version: number;
         };
     };
     responses: never;
@@ -1086,6 +1256,160 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionSummary"][];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Configuration version number */
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionDetail"];
+                };
+            };
+            /** @description No such version */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_version: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                /** @description Configuration version number */
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Decided"];
+                };
+            };
+            /** @description SELF_APPROVAL_FORBIDDEN */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such version */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description NOT_PENDING, VERSION_CONFLICT */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error (DS-24) */
