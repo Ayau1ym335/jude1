@@ -91,6 +91,16 @@ def gate_body(gate: Gate) -> dict[str, Any]:
     }
 
 
+def warning_body(code: str) -> dict[str, Any]:
+    """A catalogued warning (the action proceeds): its code and Russian message."""
+    entry = catalogue().get(code)
+    if entry is None:
+        raise KeyError(f"warning code {code!r} is not in the error catalogue")
+    if entry["kind"] != "warning":
+        raise ValueError(f"{code} is a {entry['kind']} code, not a warning")
+    return {"code": code, "message_ru": message_of(code)}
+
+
 def error_body(code: str, gates: Sequence[Gate] = ()) -> dict[str, Any]:
     entry = catalogue()[code]
     return {

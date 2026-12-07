@@ -24,13 +24,13 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
-import secrets
 from typing import Any, Final
 import uuid
 
 import psycopg
 from psycopg.types.json import Jsonb
 
+from jude_api.domain.cas.cases import new_case_id
 from jude_api.domain.rev.states import Event, Status
 from jude_api.domain.rev.versions import transition
 from jude_api.platform import aud
@@ -45,7 +45,6 @@ TEST_CONFIG: Final[dict[str, Any]] = json.loads(
 )
 PREPARE: Final = JobType("wsk.prepare.v1", idempotent=True)
 EXPORT: Final = JobType("wsk.export.v1", idempotent=True)
-CROCKFORD: Final = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 SYNTHETIC_PRESCRIPTION: Final = (
     b"%PDF-1.4\n% XC-WSK-01 test_only synthetic prescription placeholder. Not a document.\n"
 )
@@ -77,10 +76,6 @@ def ensure_test_config(conn: psycopg.Connection[Any], user_id: uuid.UUID) -> int
     ).fetchone()
     assert row is not None  # noqa: S101 - INSERT ... RETURNING
     return int(row[0])
-
-
-def new_case_id() -> str:
-    return "J-" + "".join(secrets.choice(CROCKFORD) for _ in range(8))
 
 
 def _artifact(
