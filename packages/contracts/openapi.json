@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "About": {
+        "additionalProperties": false,
+        "properties": {
+          "api_contract_version": {
+            "title": "Api Contract Version",
+            "type": "string"
+          },
+          "build_version": {
+            "title": "Build Version",
+            "type": "string"
+          },
+          "intended_use": {
+            "$ref": "#/components/schemas/Statement"
+          }
+        },
+        "required": [
+          "intended_use",
+          "build_version",
+          "api_contract_version"
+        ],
+        "title": "About",
+        "type": "object"
+      },
       "ChangeUser": {
         "additionalProperties": false,
         "description": "Role and/or active. Neither name, login nor password is changed here.",
@@ -762,6 +785,55 @@
         "title": "SessionUser",
         "type": "object"
       },
+      "Statement": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Ref"
+          },
+          "status": {
+            "description": "\"approved\", or \"NOT_SET\" until the release carries it",
+            "title": "Status",
+            "type": "string"
+          },
+          "text_ru": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Verbatim; never edited by the UI",
+            "title": "Text Ru"
+          },
+          "version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Id"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Statement",
+        "type": "object"
+      },
       "User": {
         "additionalProperties": false,
         "description": "FN-IAM-05 output: the account without any credential.",
@@ -816,6 +888,34 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/about": {
+      "get": {
+        "operationId": "get_about",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/About"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get About"
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login",

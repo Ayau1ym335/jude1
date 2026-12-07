@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get About */
+        get: operations["get_about"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -217,6 +234,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** About */
+        About: {
+            /** Api Contract Version */
+            api_contract_version: string;
+            /** Build Version */
+            build_version: string;
+            intended_use: components["schemas"]["Statement"];
+        };
         /**
          * ChangeUser
          * @description Role and/or active. Neither name, login nor password is changed here.
@@ -533,6 +558,23 @@ export interface components {
              */
             role: "technician" | "clinic_admin";
         };
+        /** Statement */
+        Statement: {
+            /** Approval Ref */
+            approval_ref?: string | null;
+            /**
+             * Status
+             * @description "approved", or "NOT_SET" until the release carries it
+             */
+            status: string;
+            /**
+             * Text Ru
+             * @description Verbatim; never edited by the UI
+             */
+            text_ru?: string | null;
+            /** Version Id */
+            version_id?: string | null;
+        };
         /**
          * User
          * @description FN-IAM-05 output: the account without any credential.
@@ -569,6 +611,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_about: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["About"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
