@@ -24,6 +24,93 @@
         "title": "About",
         "type": "object"
       },
+      "ActionWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "Catalogued warning code; the action went ahead",
+            "title": "Code",
+            "type": "string"
+          },
+          "message_ru": {
+            "title": "Message Ru",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message_ru"
+        ],
+        "title": "ActionWarning",
+        "type": "object"
+      },
+      "Case": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+            "title": "Case Id",
+            "type": "string"
+          },
+          "clinic_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Ref"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "warnings": {
+            "description": "DUPLICATE_CLINIC_REF when another active case has the same clinic_ref",
+            "items": {
+              "$ref": "#/components/schemas/ActionWarning"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "case_id",
+          "clinic_ref",
+          "status",
+          "created_at",
+          "warnings"
+        ],
+        "title": "Case",
+        "type": "object"
+      },
+      "CaseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "clinic_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional clinic reference, free text; no direct identifiers (DATA-10)",
+            "maxLength": 64,
+            "title": "Clinic Ref"
+          }
+        },
+        "title": "CaseRequest",
+        "type": "object"
+      },
       "ChangeUser": {
         "additionalProperties": false,
         "description": "Role and/or active. Neither name, login nor password is changed here.",
@@ -1449,6 +1536,84 @@
           }
         },
         "summary": "Get Blob"
+      }
+    },
+    "/api/v1/cases": {
+      "post": {
+        "operationId": "create_case",
+        "parameters": [
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Case"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "FIELD_TOO_LONG"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Create Case"
       }
     },
     "/api/v1/cases/{case_id}/artifacts/{sha}/display-lod": {

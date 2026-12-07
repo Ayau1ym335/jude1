@@ -75,6 +75,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Case */
+        post: operations["create_case"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases/{case_id}/artifacts/{sha}/display-lod": {
         parameters: {
             query?: never;
@@ -309,6 +326,43 @@ export interface components {
             /** Build Version */
             build_version: string;
             intended_use: components["schemas"]["Statement"];
+        };
+        /** ActionWarning */
+        ActionWarning: {
+            /**
+             * Code
+             * @description Catalogued warning code; the action went ahead
+             */
+            code: string;
+            /** Message Ru */
+            message_ru: string;
+        };
+        /** Case */
+        Case: {
+            /** Case Id */
+            case_id: string;
+            /** Clinic Ref */
+            clinic_ref: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Warnings
+             * @description DUPLICATE_CLINIC_REF when another active case has the same clinic_ref
+             */
+            warnings: components["schemas"]["ActionWarning"][];
+        };
+        /** CaseRequest */
+        CaseRequest: {
+            /**
+             * Clinic Ref
+             * @description Optional clinic reference, free text; no direct identifiers (DATA-10)
+             */
+            clinic_ref?: string | null;
         };
         /**
          * ChangeUser
@@ -968,6 +1022,60 @@ export interface operations {
             };
             /** @description BLOB_MISSING (integrity incident) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_case: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Case"];
+                };
+            };
+            /** @description FIELD_TOO_LONG */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
