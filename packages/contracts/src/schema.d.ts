@@ -212,6 +212,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/display-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Display Settings */
+        get: operations["get_display_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -347,6 +364,15 @@ export interface components {
              */
             reason?: string | null;
         };
+        /** DisplayDecimals */
+        DisplayDecimals: {
+            /** Angle Deg */
+            angle_deg: number;
+            /** Length Mm */
+            length_mm: number;
+            /** Percent */
+            percent: number;
+        };
         /**
          * DisplayLodResponse
          * @description FN-UIX-02: the display LOD of a case mesh (jude-mesh/1, display_only, INV-10).
@@ -383,6 +409,20 @@ export interface components {
             target_faces: number;
             /** Vertices */
             vertices: number;
+        };
+        /** DisplaySettings */
+        DisplaySettings: {
+            /**
+             * Config Version
+             * @description Configuration version the settings come from
+             */
+            config_version: number;
+            display_decimals: components["schemas"]["DisplayDecimals"];
+            /**
+             * Time Zone
+             * @description IANA time zone for displayed times (stored in UTC)
+             */
+            time_zone: string;
         };
         /** Draft */
         Draft: {
@@ -1405,6 +1445,44 @@ export interface operations {
             };
             /** @description IDEMPOTENCY_KEY_REQUIRED */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_display_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisplaySettings"];
+                };
+            };
+            /** @description CONFIG_NOT_SET */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,0 +1,64 @@
+{
+  "schema": "format-vectors/1",
+  "note": "FN-UIX-06 display formatting, shared by the API (jude_api.domain.uix.formatting) and the web UI so both show the same digits. Numbers: half-even on the shortest round-trip decimal form; a rounded zero has no sign. Times: UTC to the IANA zone for display, ISO 8601 UTC with Z for exports. Synthetic values only.",
+  "numbers": [
+    { "value": 2.675, "decimals": 2, "text": "2.68" },
+    { "value": 0.125, "decimals": 2, "text": "0.12" },
+    { "value": 0.135, "decimals": 2, "text": "0.14" },
+    { "value": 1.5, "decimals": 0, "text": "2" },
+    { "value": 2.5, "decimals": 0, "text": "2" },
+    { "value": -2.5, "decimals": 0, "text": "-2" },
+    { "value": -3.5, "decimals": 0, "text": "-4" },
+    { "value": -0.004, "decimals": 2, "text": "0.00" },
+    { "value": -0.005, "decimals": 2, "text": "0.00" },
+    { "value": -0.015, "decimals": 2, "text": "-0.02" },
+    { "value": 0.30000000000000004, "decimals": 2, "text": "0.30" },
+    { "value": 12, "decimals": 1, "text": "12.0" },
+    { "value": 100, "decimals": 0, "text": "100" },
+    { "value": 1e-7, "decimals": 3, "text": "0.000" },
+    { "value": 0.0005, "decimals": 3, "text": "0.000" },
+    { "value": 0.0015, "decimals": 3, "text": "0.002" },
+    { "value": 3.14159, "decimals": 6, "text": "3.141590" },
+    { "value": 123456.789, "decimals": 0, "text": "123457" },
+    { "value": 87.4999999, "decimals": 1, "text": "87.5" },
+    { "value": 0, "decimals": 3, "text": "0.000" }
+  ],
+  "times": [
+    {
+      "utc": "2026-12-07T09:05:30.123456Z",
+      "time_zone": "Asia/Almaty",
+      "display": "2026-12-07 14:05 (UTC+05:00)",
+      "export": "2026-12-07T09:05:30.123456Z"
+    },
+    {
+      "utc": "2026-12-31T21:30:00Z",
+      "time_zone": "Asia/Almaty",
+      "display": "2027-01-01 02:30 (UTC+05:00)",
+      "export": "2026-12-31T21:30:00.000000Z"
+    },
+    {
+      "utc": "2026-07-01T12:00:00Z",
+      "time_zone": "Europe/London",
+      "display": "2026-07-01 13:00 (UTC+01:00)",
+      "export": "2026-07-01T12:00:00.000000Z"
+    },
+    {
+      "utc": "2026-01-15T12:00:00Z",
+      "time_zone": "Europe/London",
+      "display": "2026-01-15 12:00 (UTC+00:00)",
+      "export": "2026-01-15T12:00:00.000000Z"
+    },
+    {
+      "utc": "2026-03-07T02:59:59.999999Z",
+      "time_zone": "America/St_Johns",
+      "display": "2026-03-06 23:29 (UTC-03:30)",
+      "export": "2026-03-07T02:59:59.999999Z"
+    },
+    {
+      "utc": "2026-12-07T09:05:00Z",
+      "time_zone": "UTC",
+      "display": "2026-12-07 09:05 (UTC+00:00)",
+      "export": "2026-12-07T09:05:00.000000Z"
+    }
+  ]
+}

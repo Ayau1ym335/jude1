@@ -168,6 +168,36 @@
         "title": "DecisionRequest",
         "type": "object"
       },
+      "DisplayDecimals": {
+        "additionalProperties": false,
+        "properties": {
+          "angle_deg": {
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Angle Deg",
+            "type": "integer"
+          },
+          "length_mm": {
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Length Mm",
+            "type": "integer"
+          },
+          "percent": {
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Percent",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "length_mm",
+          "angle_deg",
+          "percent"
+        ],
+        "title": "DisplayDecimals",
+        "type": "object"
+      },
       "DisplayLodResponse": {
         "additionalProperties": false,
         "description": "FN-UIX-02: the display LOD of a case mesh (jude-mesh/1, display_only, INV-10).",
@@ -254,6 +284,31 @@
           "href"
         ],
         "title": "DisplayLodResponse",
+        "type": "object"
+      },
+      "DisplaySettings": {
+        "additionalProperties": false,
+        "properties": {
+          "config_version": {
+            "description": "Configuration version the settings come from",
+            "title": "Config Version",
+            "type": "integer"
+          },
+          "display_decimals": {
+            "$ref": "#/components/schemas/DisplayDecimals"
+          },
+          "time_zone": {
+            "description": "IANA time zone for displayed times (stored in UTC)",
+            "title": "Time Zone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "config_version",
+          "display_decimals",
+          "time_zone"
+        ],
+        "title": "DisplaySettings",
         "type": "object"
       },
       "Draft": {
@@ -2054,6 +2109,44 @@
           }
         },
         "summary": "Decide Version"
+      }
+    },
+    "/api/v1/display-settings": {
+      "get": {
+        "operationId": "get_display_settings",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplaySettings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CONFIG_NOT_SET"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Display Settings"
       }
     },
     "/api/v1/health": {
