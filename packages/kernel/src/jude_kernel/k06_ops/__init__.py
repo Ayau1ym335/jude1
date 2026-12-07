@@ -8,11 +8,13 @@ from jude_kernel.k06_ops.display_lod import (
     encode_display_mesh,
 )
 from jude_kernel.k06_ops.guard import GuardReport, flipped_faces, guard_outcome, post_op_guard
+from jude_kernel.k06_ops.normals import VertexNormals, vertex_normals
 
 __all__ = [
     "Closure",
     "DisplayLod",
     "GuardReport",
+    "VertexNormals",
     "close_base",
     "decode_display_mesh",
     "display_lod",
@@ -21,4 +23,5 @@ __all__ = [
     "guard_outcome",
     "post_op_guard",
     "triangulate_polygon",
+    "vertex_normals",
 ]
