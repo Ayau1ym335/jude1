@@ -22,6 +22,7 @@ from jude_api.domain.iam.user_routes import router as users_router
 from jude_api.domain.uix.about import intended_use
 from jude_api.domain.uix.about import router as about_router
 from jude_api.domain.uix.display import router as display_router
+from jude_api.domain.uix.formatting import router as formatting_router
 from jude_api.platform import completion, config_safety, deps
 from jude_api.platform.authz import assert_every_route_authorised
 from jude_api.platform.blb_routes import router as blobs_router
@@ -102,6 +103,7 @@ def create_app(
     app.include_router(jobs_router)
     app.include_router(blobs_router)
     app.include_router(display_router)
+    app.include_router(formatting_router)
     app.include_router(config_router)
     app.include_router(about_router)
     if test_only_routes:
