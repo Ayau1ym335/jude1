@@ -153,9 +153,11 @@ def seeded(url: str) -> dict[str, str]:
         make_case(c, "J-00000CCC", "b-5", 2, status="archived")
         ids = seed_full_case(c, "J-00000AAA")
         seed_full_case(c, "J-00000BBB")  # must not leak into AAA's contents
-        for ref in ("CR-1", "CR-2"):
-            c.execute("""INSERT INTO clinical.consent_ref (case_id, reference, scope, created_by)
-                         VALUES ('J-00000AAA', %s, 'treatment', %s)""", (ref, ADMIN))  # fmt: skip
+        for version, ref in enumerate(("CR-1", "CR-2"), start=1):
+            c.execute("""INSERT INTO clinical.consent_ref (case_id, version, reference,
+                             document_date, scopes, created_by)
+                         VALUES ('J-00000AAA', %s, %s, '2026-11-30', '{care}', %s)""",
+                      (version, ref, ADMIN))  # fmt: skip
     return ids
 
 

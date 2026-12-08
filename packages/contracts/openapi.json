@@ -383,6 +383,130 @@
         "title": "ChangeUser",
         "type": "object"
       },
+      "ConsentHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentVersion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "description": "Every version, newest first",
+            "items": {
+              "$ref": "#/components/schemas/ConsentVersion"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "case_id",
+          "current",
+          "versions"
+        ],
+        "title": "ConsentHistory",
+        "type": "object"
+      },
+      "ConsentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "description": "Date on the consent document (ISO date)",
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "document_id": {
+            "description": "ID of the consent document kept outside Jude",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Document Id",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "Subset of care, internal_qa, model_development, external_sharing; care makes the case eligible for scan upload",
+            "items": {
+              "enum": [
+                "care",
+                "internal_qa",
+                "model_development",
+                "external_sharing"
+              ]
+            },
+            "title": "Scopes",
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "document_id",
+          "date",
+          "scopes"
+        ],
+        "title": "ConsentRequest",
+        "type": "object"
+      },
+      "ConsentVersion": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "document_date": {
+            "format": "date",
+            "title": "Document Date",
+            "type": "string"
+          },
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "upload_eligible": {
+            "description": "care is among the scopes (SEC-12)",
+            "title": "Upload Eligible",
+            "type": "boolean"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "document_id",
+          "document_date",
+          "scopes",
+          "upload_eligible",
+          "created_by",
+          "created_at"
+        ],
+        "title": "ConsentVersion",
+        "type": "object"
+      },
       "CreateUser": {
         "additionalProperties": false,
         "properties": {
@@ -1997,6 +2121,166 @@
           }
         },
         "summary": "Get Display Lod"
+      }
+    },
+    "/api/v1/cases/{case_id}/consent-ref": {
+      "get": {
+        "operationId": "get_consent_ref",
+        "parameters": [
+          {
+            "description": "Case ID",
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "description": "Case ID",
+              "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such case"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Consent Ref"
+      },
+      "put": {
+        "operationId": "set_consent_ref",
+        "parameters": [
+          {
+            "description": "Case ID",
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "description": "Case ID",
+              "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentVersion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such case"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CASE_ARCHIVED, CASE_INTEGRITY_HOLD"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "INVALID_SCOPE"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Set Consent Ref"
       }
     },
     "/api/v1/cases/{case_id}/contents": {

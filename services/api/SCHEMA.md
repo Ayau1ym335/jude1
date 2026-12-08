@@ -69,6 +69,14 @@ When a blob of a case is missing from storage or fails its hash check, FN-BLB-02
 - **Effect:** `authz.ensure_case_writable` refuses changes with 409 `CASE_INTEGRITY_HOLD`, as it refuses archived cases with `CASE_ARCHIVED`. Reads stay allowed.
 - **Recording:** each linked case gets a `blob.integrity_failed` audit event, committed with the hold.
 - **Lifting a hold** is an administrative action of a later task.
+### Consent reference versions (`0012_consent_ref_versions`, TSK-CAS-04-B)
+
+The consent document stays outside Jude; `clinical.consent_ref` keeps its reference as evidence of the lawful basis before any scan upload (SEC-12, FN-CAS-04).
+- **Versions:** `version` 1, 2, … per case (`UNIQUE (case_id, version)`). Every change is a new row, and the highest version is the current one.
+- **`reference`** is the document ID (the API limits it to 64 characters); **`document_date`** is the date on the document.
+- **`scopes`** is a non-empty `text[]` subset of `care`, `internal_qa`, `model_development` and `external_sharing` (CHECKs). The API also refuses repeats (INVALID_SCOPE). `care` makes the case eligible for scan upload (else CONSENT_REF_MISSING).
+- **Replaces** the baseline's single `scope` text, whose values were never defined; the table had no writer before.
+
 ### Configuration decision (`0011_config_decision`, TSK-CFG-03-B)
 
 A controlled change published while `second_person_config_approval` is on waits as `pending_approval` until another technician decides (FN-CFG-03). `governance.config_version` gains four columns:
