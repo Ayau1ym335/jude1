@@ -1,3 +1,6 @@
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -17,10 +20,21 @@ from app.api.scans import router as scan_router
 from app.api.trim_lines import router as trim_lines_router
 from app.api.workflow import router as workflow_router
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Хостинг без отдельного фонового сервиса: worker — daemon-поток API.
+    if get_settings().run_worker_in_process:
+        from app.worker import main as worker_main
+
+        threading.Thread(target=worker_main, name="jude-worker", daemon=True).start()
+    yield
+
+
 app = FastAPI(
     title="Jude API",
     description="Backend API для платформы проектирования jude",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # Разрешённые источники — из CORS_ORIGINS (через запятую), раздельно для

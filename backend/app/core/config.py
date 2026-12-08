@@ -40,6 +40,9 @@ class Settings(BaseModel):
     geodesic_timeout_sec: float = 25.0
     # Обход геометрических проверок скана — только для разработки.
     skip_scan_validation: bool = False
+    # Запускать цикл worker'а в потоке процесса API (хостинг без отдельного
+    # фонового сервиса, например бесплатный Render). По умолчанию — нет.
+    run_worker_in_process: bool = False
 
     @property
     def cors_origin_regex(self) -> str | None:
@@ -69,6 +72,8 @@ class Settings(BaseModel):
             ),
             cors_origins=[o.strip() for o in origins.split(",") if o.strip()],
             geodesic_timeout_sec=float(first("GEODESIC_TIMEOUT_SEC", default="25")),
+            run_worker_in_process=first("RUN_WORKER_IN_PROCESS").lower()
+            in ("1", "true", "yes"),
         )
 
 
