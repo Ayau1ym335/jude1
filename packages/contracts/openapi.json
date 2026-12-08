@@ -91,6 +91,190 @@
         "title": "Case",
         "type": "object"
       },
+      "CaseContents": {
+        "additionalProperties": false,
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/CaseHeader"
+          },
+          "objects": {
+            "items": {
+              "$ref": "#/components/schemas/CaseObject"
+            },
+            "title": "Objects",
+            "type": "array"
+          }
+        },
+        "required": [
+          "case",
+          "objects"
+        ],
+        "title": "CaseContents",
+        "type": "object"
+      },
+      "CaseHeader": {
+        "additionalProperties": false,
+        "properties": {
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "clinic_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Ref"
+          },
+          "config_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Active configuration version; null if none",
+            "title": "Config Version"
+          },
+          "consent_references": {
+            "description": "Consent references recorded (FN-CAS-04)",
+            "title": "Consent References",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "real_patient_data_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "const": "NOT_SET",
+                "type": "string"
+              }
+            ],
+            "description": "Real-data gate of the active configuration (FN-CFG-08)",
+            "title": "Real Patient Data Enabled"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "clinic_ref",
+          "status",
+          "created_by",
+          "created_by_name",
+          "created_at",
+          "archived_at",
+          "consent_references",
+          "real_patient_data_enabled",
+          "config_version"
+        ],
+        "title": "CaseHeader",
+        "type": "object"
+      },
+      "CaseObject": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Name"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "scan",
+              "prescription",
+              "landmark_set",
+              "frame",
+              "measurement_set",
+              "design_version",
+              "approval",
+              "export"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "description": "Own version; 1 for single-version records",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "version",
+          "created_by",
+          "created_by_name",
+          "created_at"
+        ],
+        "title": "CaseObject",
+        "type": "object"
+      },
       "CaseRequest": {
         "additionalProperties": false,
         "properties": {
@@ -109,6 +293,60 @@
           }
         },
         "title": "CaseRequest",
+        "type": "object"
+      },
+      "CaseRow": {
+        "additionalProperties": false,
+        "properties": {
+          "archived_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived At"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "clinic_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clinic Ref"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "clinic_ref",
+          "status",
+          "created_at",
+          "archived_at"
+        ],
+        "title": "CaseRow",
         "type": "object"
       },
       "ChangeUser": {
@@ -1539,6 +1777,81 @@
       }
     },
     "/api/v1/cases": {
+      "get": {
+        "operationId": "list_cases",
+        "parameters": [
+          {
+            "description": "Prefix of a case ID or clinic reference",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Prefix of a case ID or clinic reference",
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Also list archived cases",
+            "in": "query",
+            "name": "include_archived",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also list archived cases",
+              "title": "Include Archived",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CaseRow"
+                  },
+                  "title": "Response List Cases",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "List Cases"
+      },
       "post": {
         "operationId": "create_case",
         "parameters": [
@@ -1684,6 +1997,58 @@
           }
         },
         "summary": "Get Display Lod"
+      }
+    },
+    "/api/v1/cases/{case_id}/contents": {
+      "get": {
+        "operationId": "case_contents",
+        "parameters": [
+          {
+            "description": "Case ID",
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "description": "Case ID",
+              "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseContents"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such case"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Case Contents"
       }
     },
     "/api/v1/config/draft": {

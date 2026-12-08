@@ -82,7 +82,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** List Cases */
+        get: operations["list_cases"];
         put?: never;
         /** Create Case */
         post: operations["create_case"];
@@ -101,6 +102,23 @@ export interface paths {
         };
         /** Get Display Lod */
         get: operations["get_display_lod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}/contents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Case Contents */
+        get: operations["case_contents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -356,6 +374,74 @@ export interface components {
              */
             warnings: components["schemas"]["ActionWarning"][];
         };
+        /** CaseContents */
+        CaseContents: {
+            case: components["schemas"]["CaseHeader"];
+            /** Objects */
+            objects: components["schemas"]["CaseObject"][];
+        };
+        /** CaseHeader */
+        CaseHeader: {
+            /** Archived At */
+            archived_at: string | null;
+            /** Case Id */
+            case_id: string;
+            /** Clinic Ref */
+            clinic_ref: string | null;
+            /**
+             * Config Version
+             * @description Active configuration version; null if none
+             */
+            config_version: number | null;
+            /**
+             * Consent References
+             * @description Consent references recorded (FN-CAS-04)
+             */
+            consent_references: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /**
+             * Real Patient Data Enabled
+             * @description Real-data gate of the active configuration (FN-CFG-08)
+             */
+            real_patient_data_enabled: boolean | "NOT_SET";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "archived";
+        };
+        /** CaseObject */
+        CaseObject: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "scan" | "prescription" | "landmark_set" | "frame" | "measurement_set" | "design_version" | "approval" | "export";
+            /**
+             * Version
+             * @description Own version; 1 for single-version records
+             */
+            version: number;
+        };
         /** CaseRequest */
         CaseRequest: {
             /**
@@ -363,6 +449,25 @@ export interface components {
              * @description Optional clinic reference, free text; no direct identifiers (DATA-10)
              */
             clinic_ref?: string | null;
+        };
+        /** CaseRow */
+        CaseRow: {
+            /** Archived At */
+            archived_at: string | null;
+            /** Case Id */
+            case_id: string;
+            /** Clinic Ref */
+            clinic_ref: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "archived";
         };
         /**
          * ChangeUser
@@ -1040,6 +1145,41 @@ export interface operations {
             };
         };
     };
+    list_cases: {
+        parameters: {
+            query?: {
+                /** @description Prefix of a case ID or clinic reference */
+                q?: string | null;
+                /** @description Also list archived cases */
+                include_archived?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseRow"][];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     create_case: {
         parameters: {
             query?: never;
@@ -1126,6 +1266,47 @@ export interface operations {
             };
             /** @description CONFIG_NOT_SET: no display budget */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    case_contents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Case ID */
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseContents"];
+                };
+            };
+            /** @description No such case */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
