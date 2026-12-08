@@ -110,6 +110,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases/{case_id}/consent-ref": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Consent Ref */
+        get: operations["get_consent_ref"];
+        /** Set Consent Ref */
+        put: operations["set_consent_ref"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases/{case_id}/contents": {
         parameters: {
             query?: never;
@@ -478,6 +496,62 @@ export interface components {
             active?: boolean | null;
             /** Role */
             role?: ("technician" | "clinic_admin") | null;
+        };
+        /** ConsentHistory */
+        ConsentHistory: {
+            /** Case Id */
+            case_id: string;
+            current: components["schemas"]["ConsentVersion"] | null;
+            /**
+             * Versions
+             * @description Every version, newest first
+             */
+            versions: components["schemas"]["ConsentVersion"][];
+        };
+        /** ConsentRequest */
+        ConsentRequest: {
+            /**
+             * Date
+             * Format: date
+             * @description Date on the consent document (ISO date)
+             */
+            date: string;
+            /**
+             * Document Id
+             * @description ID of the consent document kept outside Jude
+             */
+            document_id: string;
+            /**
+             * Scopes
+             * @description Subset of care, internal_qa, model_development, external_sharing; care makes the case eligible for scan upload
+             */
+            scopes: ("care" | "internal_qa" | "model_development" | "external_sharing")[];
+        };
+        /** ConsentVersion */
+        ConsentVersion: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /**
+             * Document Date
+             * Format: date
+             */
+            document_date: string;
+            /** Document Id */
+            document_id: string;
+            /** Scopes */
+            scopes: string[];
+            /**
+             * Upload Eligible
+             * @description care is among the scopes (SEC-12)
+             */
+            upload_eligible: boolean;
+            /** Version */
+            version: number;
         };
         /** CreateUser */
         CreateUser: {
@@ -1266,6 +1340,122 @@ export interface operations {
             };
             /** @description CONFIG_NOT_SET: no display budget */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_consent_ref: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Case ID */
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentHistory"];
+                };
+            };
+            /** @description No such case */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_consent_ref: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                /** @description Case ID */
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentVersion"];
+                };
+            };
+            /** @description No such case */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CASE_ARCHIVED, CASE_INTEGRITY_HOLD */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description INVALID_SCOPE */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
