@@ -94,6 +94,14 @@ for i in range(1, len(parts), 2):
     FS_AC[fid] = re.sub(r"<br>", " ", m.group(1)).replace("•", "").strip() if m else ""
     FS_TC[fid] = t.group(1).strip() if t else ""
 
+# Acceptance criteria revised after the baseline, each with the product owner's sign-off.
+AC_REVISED = {
+    # 2026-12-08, TSK-KOP-05-K (PR #167): the 1e-6 rad icosphere bound cannot hold for
+    # angle-weighted normals (IDR-20), whose error at irregular vertices is first order.
+    "FN-KOP-05": "Cube corner normal = (±1 ±1 ±1)/√3 exactly; symmetric (valence-5) icosphere vertices radial within 1e-6 rad and every vertex of a float64 icosahedron radial to rounding; on the T1 icospheres the largest deviation from radial is < 1e-3 rad at level 6 and halves per subdivision level; computation bit-identical across 100 runs.",
+}
+FS_AC.update(AC_REVISED)
+
 def split_ids(s):
     return [x.strip() for x in re.split(r"[;,]", s or "") if x.strip() and x.strip() not in ("—", "-")]
 
