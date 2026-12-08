@@ -5,18 +5,22 @@ what each contains (FN-CAS-02).
                                                 warnings}
     GET  /api/v1/cases?q=&include_archived=&limit=      -> the case list
     GET  /api/v1/cases/{case_id}/contents               -> case header + linked objects
+    PUT  /api/v1/cases/{case_id}/consent-ref            -> new consent reference version
+                                                           (clinic admin, FN-CAS-04)
+    GET  /api/v1/cases/{case_id}/consent-ref            -> current reference + history
 
 Refusals: 422 FIELD_TOO_LONG (clinic_ref over 64 characters), 403 ROLE_FORBIDDEN (a
 technician). A duplicate clinic_ref is a warning in ``warnings``, not a refusal.
 """
 
-from datetime import datetime
+import datetime as dt
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from jude_api.domain.cas import cases, contents
+from jude_api.domain.cas import cases, consent, contents
 from jude_api.platform.authz import ActionCheck
 from jude_api.platform.deps import Clock, Db, Requester
 from jude_api.platform.idempotency import IDEMPOTENT_RESPONSES, IdempotentRequest
@@ -146,3 +150,76 @@ def list_cases(
 )
 def case_contents(case_id: CaseId, who: Reader, conn: Db) -> dict[str, Any]:
     return contents.case_contents(conn, case_id)
+
+
+# --- FN-CAS-04 ------------------------------------------------------------------------------------
+
+
+class ConsentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_id: str = Field(
+        min_length=1,
+        max_length=consent.DOCUMENT_ID_MAX,
+        description="ID of the consent document kept outside Jude",
+    )
+    date: dt.date = Field(description="Date on the consent document (ISO date)")
+    # Checked by the domain (422 INVALID_SCOPE, FN-CAS-04), not by an enum here, which would
+    # answer the generic REQUEST_INVALID.
+    scopes: list[str] = Field(
+        description="Subset of care, internal_qa, model_development, external_sharing; "
+        "care makes the case eligible for scan upload",
+        json_schema_extra={"items": {"enum": list(consent.SCOPES)}, "uniqueItems": True},
+    )
+
+
+class ConsentVersion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int = Field(ge=1)
+    document_id: str
+    document_date: date
+    scopes: list[str]
+    upload_eligible: bool = Field(description="care is among the scopes (SEC-12)")
+    created_by: str
+    created_at: datetime
+
+
+class ConsentHistory(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_id: str
+    current: ConsentVersion | None
+    versions: list[ConsentVersion] = Field(description="Every version, newest first")
+
+
+@router.put(
+    "/{case_id}/consent-ref",
+    response_model=ConsentVersion,
+    responses={
+        **IDEMPOTENT_RESPONSES,
+        404: {"model": ErrorResponse, "description": "No such case"},
+        409: {"model": ErrorResponse, "description": "CASE_ARCHIVED, CASE_INTEGRITY_HOLD"},
+        422: {"model": ErrorResponse, "description": "INVALID_SCOPE"},
+    },
+)
+def set_consent_ref(
+    case_id: CaseId,
+    body: ConsentRequest,
+    who: Annotated[Requester, Depends(ActionCheck("FN-CAS-04"))],
+    idem: IdempotentRequest,
+    conn: Db,
+    now: Clock,
+) -> Response:
+    def record() -> dict[str, Any]:
+        return consent.record_consent(conn, who, case_id, document_id=body.document_id,
+                                      document_date=body.date, scopes=body.scopes,
+                                      now=now())  # fmt: skip
+
+    return idem.run(conn, record, response_model=ConsentVersion)
+
+
+@router.get(
+    "/{case_id}/consent-ref",
+    response_model=ConsentHistory,
+    responses={404: {"model": ErrorResponse, "description": "No such case"}},
+)
+def get_consent_ref(case_id: CaseId, who: Reader, conn: Db) -> dict[str, Any]:
+    return consent.consent_history(conn, case_id)
