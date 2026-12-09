@@ -10,7 +10,7 @@
 #                  (2026-11-23) and confirmed by the product owner (repository owner) on
 #                  2026-11-25
 #   engineering  - not settled by FS / FR-130; an engineering default not yet confirmed by the
-#                  product owner (none at the moment)
+#                  product owner (FN-AUD-03: the clinic admin, who reads the log, runs the check)
 # Changing a cell is a reviewed edit of this file.
 schema: permissions/1
 roles: [technician, clinic_admin]
@@ -20,6 +20,7 @@ actions:
   FN-IAM-03: {name: Log out, allow: [technician, clinic_admin], basis: fs}
   FN-IAM-05: {name: Manage user accounts, allow: [clinic_admin], basis: fs}
   FN-IAM-06: {name: Record quarterly account review, allow: [clinic_admin], basis: fs}
+  FN-AUD-03: {name: Verify audit chain, allow: [clinic_admin], basis: engineering}
   FN-AUD-04: {name: View and filter audit log, allow: [clinic_admin], basis: fs}
   FN-AUD-05: {name: Export audit log as CSV, allow: [clinic_admin], basis: fs}
   # --- configuration (technician-owned, DEC-020) -------------------------------------------

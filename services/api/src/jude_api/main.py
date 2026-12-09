@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 import psycopg
 
+from jude_api.domain.aud import verify as audit_verify
 from jude_api.domain.aud.routes import router as audit_router
 from jude_api.domain.cas.routes import router as cases_router
 from jude_api.domain.cfg.routes import router as config_router
@@ -151,9 +152,17 @@ def build() -> FastAPI:
             name="job-completion",
         )
         thread.start()
+        nightly = threading.Thread(  # FN-AUD-03: scheduled chain verification (TD-25)
+            target=audit_verify.run_nightly,
+            args=(_app_connection, deps.utc_now, stop),
+            daemon=True,
+            name="audit-verify",
+        )
+        nightly.start()
         yield
         stop.set()
         thread.join(5)
+        nightly.join(5)
 
     app.router.lifespan_context = lifespan
     return app

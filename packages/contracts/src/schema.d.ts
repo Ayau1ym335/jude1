@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Chain */
+        post: operations["verify_chain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -604,6 +621,27 @@ export interface components {
              */
             status: "active" | "archived";
         };
+        /** ChainCheck */
+        ChainCheck: {
+            /**
+             * Checked
+             * @description Events verified before the first broken link
+             */
+            checked: number;
+            /** First Broken Seq */
+            first_broken_seq: number | null;
+            /** From Seq */
+            from_seq: number | null;
+            /** Ok */
+            ok: boolean;
+            /**
+             * Reason
+             * @description seq_gap, prev_hash_mismatch, hash_mismatch or head_mismatch
+             */
+            reason: string | null;
+            /** To Seq */
+            to_seq: number | null;
+        };
         /**
          * ChangeUser
          * @description Role and/or active. Neither name, login nor password is changed here.
@@ -1090,6 +1128,19 @@ export interface components {
              */
             role: "technician" | "clinic_admin";
         };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /**
+             * From Seq
+             * @description First event to check
+             */
+            from_seq?: number | null;
+            /**
+             * To Seq
+             * @description Last event to check
+             */
+            to_seq?: number | null;
+        };
         /** VersionDetail */
         VersionDetail: {
             /**
@@ -1248,6 +1299,60 @@ export interface operations {
             };
             /** @description INVALID_FILTER */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    verify_chain: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChainCheck"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
