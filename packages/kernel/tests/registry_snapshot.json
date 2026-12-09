@@ -2,6 +2,11 @@
   "note": "Registered op versions and the SHA-256 of their canonical params schema (FN-KRP-04). A version never leaves and never changes; a new op version is added here in the same change. Checked by test_k08_op_params.py.",
   "ops": [
     {
+      "type": "cleanup.fill_holes",
+      "version": 1,
+      "schema_sha256": "eec44a88c2ac793a78320c711f3186d267f17de752e55951baddb59053f933e1"
+    },
+    {
       "type": "cleanup.remove_faces",
       "version": 1,
       "schema_sha256": "6eeb55650730e05d3113457c3ca35b0c4e6b05cbc6580d5d4ab0addfa814f582"
