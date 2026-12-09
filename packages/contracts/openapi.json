@@ -544,6 +544,75 @@
         "title": "CaseRow",
         "type": "object"
       },
+      "ChainCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "description": "Events verified before the first broken link",
+            "title": "Checked",
+            "type": "integer"
+          },
+          "first_broken_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Broken Seq"
+          },
+          "from_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Seq"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "seq_gap, prev_hash_mismatch, hash_mismatch or head_mismatch",
+            "title": "Reason"
+          },
+          "to_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Seq"
+          }
+        },
+        "required": [
+          "ok",
+          "checked",
+          "first_broken_seq",
+          "reason",
+          "from_seq",
+          "to_seq"
+        ],
+        "title": "ChainCheck",
+        "type": "object"
+      },
       "ChangeUser": {
         "additionalProperties": false,
         "description": "Role and/or active. Neither name, login nor password is changed here.",
@@ -1682,6 +1751,39 @@
         "title": "User",
         "type": "object"
       },
+      "VerifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "from_seq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First event to check",
+            "title": "From Seq"
+          },
+          "to_seq": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last event to check",
+            "title": "To Seq"
+          }
+        },
+        "title": "VerifyRequest",
+        "type": "object"
+      },
       "VersionDetail": {
         "additionalProperties": false,
         "properties": {
@@ -2132,6 +2234,84 @@
           }
         },
         "summary": "Audit Log"
+      }
+    },
+    "/api/v1/audit/verify": {
+      "post": {
+        "operationId": "verify_chain",
+        "parameters": [
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Verify Chain"
       }
     },
     "/api/v1/auth/login": {
