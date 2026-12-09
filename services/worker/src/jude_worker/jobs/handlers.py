@@ -90,11 +90,13 @@ def make_handlers(image_digest: str, *, test_only_jobs: bool = False) -> Mapping
     """Every registered job type's handler. The walking-skeleton jobs (XC-WSK-01) are registered
     only in a test environment (``test_only_jobs``; FN-CFG-07, IDR-31)."""
     from jude_worker.jobs.scn import SCAN_PARSE, SCAN_TO_MM, parse_handler, to_mm_handler
+    from jude_worker.jobs.uix import UIX_SELECT, select_handler
 
     handlers: dict[str, Handler] = {
         DISPLAY_LOD: display_lod_handler(image_digest),
         SCAN_PARSE: parse_handler(image_digest),  # FN-SCN-02
         SCAN_TO_MM: to_mm_handler(image_digest),  # FN-SCN-04
+        UIX_SELECT: select_handler(image_digest),  # FN-UIX-05
     }
     if test_only_jobs:
         from jude_worker.jobs.wsk import WSK_EXPORT, WSK_PREPARE, export_handler, prepare_handler
