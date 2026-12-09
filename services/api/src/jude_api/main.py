@@ -17,6 +17,7 @@ from fastapi.routing import APIRoute
 import psycopg
 
 from jude_api.domain.aud import verify as audit_verify
+from jude_api.domain.aud.export import router as audit_csv_router
 from jude_api.domain.aud.routes import router as audit_router
 from jude_api.domain.cas.routes import router as cases_router
 from jude_api.domain.cfg.routes import router as config_router
@@ -112,6 +113,7 @@ def create_app(
     app.include_router(config_router)
     app.include_router(cases_router)
     app.include_router(audit_router)
+    app.include_router(audit_csv_router)
     app.include_router(scans_router)
     app.include_router(about_router)
     if test_only_routes:
