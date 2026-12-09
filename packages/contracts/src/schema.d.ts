@@ -452,6 +452,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Metadata */
+        get: operations["get_metadata"];
+        /** Put Scan Metadata */
+        put: operations["put_scan_metadata"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scans/{scan_id}/metadata-corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Correction */
+        post: operations["post_correction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/original": {
         parameters: {
             query?: never;
@@ -885,6 +920,47 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Correction */
+        Correction: {
+            /**
+             * Corrected At
+             * Format: date-time
+             */
+            corrected_at: string;
+            /** Corrected By */
+            corrected_by: string;
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "device" | "software" | "software_version" | "operator" | "acquisition_date" | "cap" | "posture" | "attempts";
+            /** Reason */
+            reason: string;
+            /** Seq */
+            seq: number;
+            /** Value After */
+            value_after: unknown;
+            /** Value Before */
+            value_before: unknown;
+        };
+        /** CorrectionRequest */
+        CorrectionRequest: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "device" | "software" | "software_version" | "operator" | "acquisition_date" | "cap" | "posture" | "attempts";
+            /**
+             * Reason
+             * @description At most 500 characters
+             */
+            reason: string;
+            /**
+             * Value
+             * @description The corrected value, or "unknown"
+             */
+            value: string | number;
+        };
         /** CreateUser */
         CreateUser: {
             /** Display Name */
@@ -1189,6 +1265,28 @@ export interface components {
             csrf_token: string;
             user: components["schemas"]["SessionUser"];
         };
+        /**
+         * MetadataValues
+         * @description Every field, as a value or "unknown".
+         */
+        MetadataValues: {
+            /** Acquisition Date */
+            acquisition_date: string | "unknown";
+            /** Attempts */
+            attempts: number | "unknown";
+            /** Cap */
+            cap: string | "unknown";
+            /** Device */
+            device: string | "unknown";
+            /** Operator */
+            operator: string | "unknown";
+            /** Posture */
+            posture: string | "unknown";
+            /** Software */
+            software: string | "unknown";
+            /** Software Version */
+            software_version: string | "unknown";
+        };
         /** PublishRequest */
         PublishRequest: {
             /**
@@ -1220,6 +1318,29 @@ export interface components {
             state: string;
             /** Version */
             version: number;
+        };
+        /** ScanMetadata */
+        ScanMetadata: {
+            /** Case Id */
+            case_id: string;
+            /** Corrections */
+            corrections: components["schemas"]["Correction"][];
+            /** @description Original with corrections applied */
+            effective: components["schemas"]["MetadataValues"] | null;
+            /**
+             * Locked
+             * @description A measurement set exists: changes are corrections
+             */
+            locked: boolean;
+            original: components["schemas"]["MetadataValues"] | null;
+            /** Recorded */
+            recorded: boolean;
+            /** Recorded At */
+            recorded_at: string | null;
+            /** Recorded By */
+            recorded_by: string | null;
+            /** Scan Id */
+            scan_id: string;
         };
         /** ScanUnit */
         ScanUnit: {
@@ -3001,6 +3122,194 @@ export interface operations {
                 };
             };
             /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_metadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanMetadata"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_scan_metadata: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MetadataValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanMetadata"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METADATA_LOCKED, ILLEGAL_STATE, CASE_ARCHIVED, CASE_INTEGRITY_HOLD */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description REQUEST_INVALID, FIELD_TOO_LONG */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_correction: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanMetadata"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description METADATA_LOCKED, ILLEGAL_STATE, CASE_ARCHIVED, CASE_INTEGRITY_HOLD */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description REQUEST_INVALID, FIELD_TOO_LONG */
             422: {
                 headers: {
                     [name: string]: unknown;

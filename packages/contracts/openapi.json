@@ -917,6 +917,103 @@
         "title": "ConsentVersion",
         "type": "object"
       },
+      "Correction": {
+        "additionalProperties": false,
+        "properties": {
+          "corrected_at": {
+            "format": "date-time",
+            "title": "Corrected At",
+            "type": "string"
+          },
+          "corrected_by": {
+            "title": "Corrected By",
+            "type": "string"
+          },
+          "field": {
+            "enum": [
+              "device",
+              "software",
+              "software_version",
+              "operator",
+              "acquisition_date",
+              "cap",
+              "posture",
+              "attempts"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "value_after": {
+            "title": "Value After"
+          },
+          "value_before": {
+            "title": "Value Before"
+          }
+        },
+        "required": [
+          "seq",
+          "field",
+          "value_before",
+          "value_after",
+          "reason",
+          "corrected_by",
+          "corrected_at"
+        ],
+        "title": "Correction",
+        "type": "object"
+      },
+      "CorrectionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "enum": [
+              "device",
+              "software",
+              "software_version",
+              "operator",
+              "acquisition_date",
+              "cap",
+              "posture",
+              "attempts"
+            ],
+            "title": "Field",
+            "type": "string"
+          },
+          "reason": {
+            "description": "At most 500 characters",
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "description": "The corrected value, or \"unknown\"",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "reason"
+        ],
+        "title": "CorrectionRequest",
+        "type": "object"
+      },
       "CreateUser": {
         "additionalProperties": false,
         "properties": {
@@ -1664,6 +1761,134 @@
         "title": "LoginResponse",
         "type": "object"
       },
+      "MetadataValues": {
+        "additionalProperties": false,
+        "description": "Every field, as a value or \"unknown\".",
+        "properties": {
+          "acquisition_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Acquisition Date"
+          },
+          "attempts": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Attempts"
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "description": "At most 200 characters",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Cap"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "description": "At most 200 characters",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Device"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "description": "At most 200 characters",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Operator"
+          },
+          "posture": {
+            "anyOf": [
+              {
+                "description": "At most 200 characters",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Posture"
+          },
+          "software": {
+            "anyOf": [
+              {
+                "description": "At most 200 characters",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Software"
+          },
+          "software_version": {
+            "anyOf": [
+              {
+                "description": "At most 200 characters",
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "const": "unknown",
+                "type": "string"
+              }
+            ],
+            "title": "Software Version"
+          }
+        },
+        "required": [
+          "device",
+          "software",
+          "software_version",
+          "operator",
+          "acquisition_date",
+          "cap",
+          "posture",
+          "attempts"
+        ],
+        "title": "MetadataValues",
+        "type": "object"
+      },
       "PublishRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1727,6 +1952,92 @@
           "reapproval_flagged"
         ],
         "title": "Published",
+        "type": "object"
+      },
+      "ScanMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/Correction"
+            },
+            "title": "Corrections",
+            "type": "array"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetadataValues"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Original with corrections applied"
+          },
+          "locked": {
+            "description": "A measurement set exists: changes are corrections",
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "original": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetadataValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded": {
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "recorded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded At"
+          },
+          "recorded_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recorded By"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "case_id",
+          "recorded",
+          "locked",
+          "original",
+          "corrections",
+          "effective",
+          "recorded_by",
+          "recorded_at"
+        ],
+        "title": "ScanMetadata",
         "type": "object"
       },
       "ScanUnit": {
@@ -4687,6 +4998,270 @@
           }
         },
         "summary": "Post Confirm Unit"
+      }
+    },
+    "/api/v1/scans/{scan_id}/metadata": {
+      "get": {
+        "operationId": "get_metadata",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanMetadata"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Metadata"
+      },
+      "put": {
+        "operationId": "put_scan_metadata",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataValues"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanMetadata"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "METADATA_LOCKED, ILLEGAL_STATE, CASE_ARCHIVED, CASE_INTEGRITY_HOLD"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "REQUEST_INVALID, FIELD_TOO_LONG"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Put Scan Metadata"
+      }
+    },
+    "/api/v1/scans/{scan_id}/metadata-corrections": {
+      "post": {
+        "operationId": "post_correction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanMetadata"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "METADATA_LOCKED, ILLEGAL_STATE, CASE_ARCHIVED, CASE_INTEGRITY_HOLD"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "REQUEST_INVALID, FIELD_TOO_LONG"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Post Correction"
       }
     },
     "/api/v1/scans/{scan_id}/original": {
