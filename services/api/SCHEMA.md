@@ -21,7 +21,7 @@ Migrations are **forward-only**: `downgrade()` raises, and a fix is a new migrat
 
 | Schema | Zone | Tables |
 |---|---|---|
-| `clinical` | Z-CLIN | `"case"` (quoted: `case` is a keyword), `consent_ref`, `prescription`, `scan_metadata` |
+| `clinical` | Z-CLIN | `"case"` (quoted: `case` is a keyword), `consent_ref`, `prescription`, `scan_metadata`, `scan_secondary_use` |
 | `geometry` | Z-GEO | `scan`, `landmark_set`, `landmark`, `landmark_history`, `frame`, `measurement_set`, `measurement_value`, `design`, `design_version`, `operation`, `validity_report` |
 | `governance` | Z-GOV | `config_version`, `measurement_definition`, `approval`, `export` |
 | `data` | Z-GEO (blob refs) | `artifact` |
@@ -35,6 +35,37 @@ These tables have no column specification yet, so the owning task's migration cr
 - `governance`: `role_grant` (IAM), `rejection`, `report`, `template*`, `frame_definition`. (`user`, `login_failure` and `session` came with `0003_iam_accounts`.)
 - `clinical.cohort` (conditional)
 - `ops.backup_record`, `ops.blob_verification`
+
+### Scan secondary use (`0017_scan_secondary_use`, TSK-CAS-05-B)
+
+`clinical.scan_secondary_use` is the history of each scan's permitted secondary use (FN-CAS-05, DATA-14):
+- **One row per change**, `seq` 1, 2, … per scan; the highest `seq` is current. A scan with no row is `not_permitted`, the FS default.
+- **`level`**: `not_permitted` < `internal_qa` < `model_development` < `external_sharing` (CHECK).
+- **`consent_version`**: the case's consent reference the level relies on. It is required above `not_permitted` (CHECK) and is a composite foreign key `(case_id, consent_version)` to `clinical.consent_ref`.
+- **Append-only for the application:** app_rw has SELECT and INSERT only.
+
+### Scan unit (`0016_scan_unit`, TSK-SCN-04-B)
+
+`geometry.scan` records the technician's statement of the file's unit and the resulting mm scan (FN-SCN-04, FR-012):
+- **`unit`** (`mm`, `cm`, `m`, `inch`), **`unit_confirmed_by`**, **`unit_confirmed_at`** and **`unit_job_id`** (the `scan.to_mm.v1` job): set together or not at all (CHECK). There is no default unit.
+- **`mm_sha`**: the `scan_mm` artifact, set by the job's completion. It needs a unit (CHECK).
+- **Status `unit_confirmed`** requires `mm_sha` and `import_sha` (CHECK).
+
+### Scan case confirmation (`0015_scan_case_confirmation`, TSK-SCN-03-B)
+
+- **`geometry.scan.case_confirmed_by`** (FK to the user) and **`case_confirmed_at`**: the technician's statement that the scan belongs to its case (FN-SCN-03, FR-170). A CHECK keeps the two set together.
+
+### Scan import (`0014_scan_import`, TSK-SCN-02-J)
+
+The parse job's outcome on `geometry.scan` (FN-SCN-02):
+- **`import_sha`**: the parsed mesh (`scan_original` artifact, jude-arr/1, F_file).
+- **`file_format`**: the format detected from the content. **`import_report`**: counts, notices and the file-unit bounding box.
+- **`reject_reason`**: the catalogued code of a refused file.
+- **CHECKs:** status `parsed` has an `import_sha` and no reason; status `rejected` has a reason and no `import_sha`.
+
+### Audit filter indexes (`0013_audit_filter_indexes`, TSK-AUD-04-B)
+
+- **Indexes** on `audit.audit_event` `(case_id, at_utc)`, `(user_id)` and `(type)`, for the admin's audit view (FN-AUD-04). They change no row and leave the hash chain untouched.
 
 ### Actor references (`0005_user_references`, TSK-IAM-05-B)
 
@@ -112,7 +143,7 @@ The full value set of these columns is not in the repository. Each is `text NOT 
 
 | Column | Value set lives in | Owning task |
 |---|---|---|
-| `geometry.scan.status` | — | FN-SCN |
+| `geometry.scan.status` | FN-SCN (so far `uploaded`, `parsed`, `rejected`, `unit_confirmed`) | FN-SCN |
 | `governance.config_version.state` | — | FN-CFG |
 | `geometry.measurement_value.provenance_class` | DATA-13 | — |
 

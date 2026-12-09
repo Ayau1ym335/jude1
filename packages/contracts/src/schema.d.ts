@@ -469,6 +469,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/secondary-use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Secondary Use */
+        get: operations["get_secondary_use"];
+        /** Put Secondary Use */
+        put: operations["put_secondary_use"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/unit": {
         parameters: {
             query?: never;
@@ -1240,6 +1258,58 @@ export interface components {
              * @description Stated; the mm scan is being made
              */
             unit_pending: boolean;
+        };
+        /** SecondaryUse */
+        SecondaryUse: {
+            /** Case Id */
+            case_id: string;
+            /** Consent Version */
+            consent_version: number | null;
+            /**
+             * History
+             * @description Every change, newest first
+             */
+            history: components["schemas"]["SecondaryUseChange"][];
+            /**
+             * Level
+             * @description Current level; not_permitted until set
+             * @enum {string}
+             */
+            level: "not_permitted" | "internal_qa" | "model_development" | "external_sharing";
+            /** Scan Id */
+            scan_id: string;
+        };
+        /** SecondaryUseChange */
+        SecondaryUseChange: {
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Changed By */
+            changed_by: string;
+            /** Consent Version */
+            consent_version: number | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "not_permitted" | "internal_qa" | "model_development" | "external_sharing";
+            /** Seq */
+            seq: number;
+        };
+        /** SecondaryUseRequest */
+        SecondaryUseRequest: {
+            /**
+             * Consent Version
+             * @description The case's current consent reference; required above not_permitted
+             */
+            consent_version?: number | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "not_permitted" | "internal_qa" | "model_development" | "external_sharing";
         };
         /** SectionEdit */
         SectionEdit: {
@@ -2990,6 +3060,120 @@ export interface operations {
             };
             /** @description BLOB_MISSING (integrity incident) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_secondary_use: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryUse"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_secondary_use: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondaryUseRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecondaryUse"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CONSENT_REF_MISSING, ILLEGAL_STATE (consent superseded), CASE_ARCHIVED, CASE_INTEGRITY_HOLD */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description SCOPE_NOT_COVERED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
