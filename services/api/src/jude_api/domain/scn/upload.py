@@ -11,7 +11,8 @@ it in the worker. The format is decided from the content there (FN-KIO-01), neve
    synthetic data only and passes).
 2. **Size cap S** (NFR-03): the deployment's ``JUDE_UPLOAD_MAX_BYTES``, in bytes so there is
    no MB / MiB doubt. It has no default in code (OD-03 sets it at pilot entry): unset or
-   invalid -> 409 CONFIG_NOT_SET. A larger body -> 413 FILE_TOO_LARGE, refused from the
+   invalid -> 409 CONFIG_NOT_SET; so is the face cap N (``JUDE_MAX_FACES``) that the parse
+   job enforces (FN-SCN-02). A larger body -> 413 FILE_TOO_LARGE, refused from the
    declared Content-Length when there is one and while streaming in any case, so an oversized
    body is never held in full. An empty body -> 422 FILE_EMPTY.
 3. **Store and record** (``record_upload``, one transaction): the original into the blob store
@@ -45,6 +46,7 @@ from jude_api.platform.iam import Requester
 from jude_api.platform.job import JobType, enqueue
 
 CAP_ENV: Final = "JUDE_UPLOAD_MAX_BYTES"
+FACE_CAP_ENV: Final = "JUDE_MAX_FACES"
 PARSE: Final = JobType("scan.parse.v1", idempotent=True)
 FILE_NAME_MAX: Final = 255
 
@@ -52,6 +54,14 @@ FILE_NAME_MAX: Final = 255
 def upload_cap(env: Mapping[str, str] = os.environ) -> int:
     """NFR-03 upload cap S in bytes; 409 CONFIG_NOT_SET when the deployment has not set it."""
     raw = env.get(CAP_ENV, "")
+    if not raw.isdigit() or int(raw) < 1:
+        raise ApiError("CONFIG_NOT_SET")
+    return int(raw)
+
+
+def face_cap(env: Mapping[str, str] = os.environ) -> int:
+    """NFR-03 face cap N for the parse job (FN-SCN-02); 409 CONFIG_NOT_SET when not set."""
+    raw = env.get(FACE_CAP_ENV, "")
     if not raw.isdigit() or int(raw) < 1:
         raise ApiError("CONFIG_NOT_SET")
     return int(raw)
@@ -73,6 +83,7 @@ def record_upload(
     body: IO[bytes],
     size: int,
     file_name: str,
+    max_faces: int,
     environment: str,
     now: datetime,
 ) -> dict[str, Any]:
@@ -103,7 +114,7 @@ def record_upload(
         (case_id, sha, size),
     )
     job = enqueue(conn, PARSE, requested_by=who.user_id, case_id=case_id, inputs=[sha],
-                  params={"scan_id": str(scan_id)})  # fmt: skip
+                  params={"scan_id": str(scan_id), "max_faces": max_faces})  # fmt: skip
     aud.append(
         conn,
         aud.AuditEvent(

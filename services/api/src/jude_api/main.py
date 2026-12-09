@@ -22,6 +22,7 @@ from jude_api.domain.cas.routes import router as cases_router
 from jude_api.domain.cfg.routes import router as config_router
 from jude_api.domain.iam.routes import router as auth_router
 from jude_api.domain.iam.user_routes import router as users_router
+from jude_api.domain.scn.parse import completion_handlers as scan_completions
 from jude_api.domain.scn.routes import router as scans_router
 from jude_api.domain.uix.about import intended_use
 from jude_api.domain.uix.about import router as about_router
@@ -137,6 +138,7 @@ def build() -> FastAPI:
     test_only = environment == "test"
     app = create_app(test_only_routes=test_only)
     handlers = dict(completion.HANDLERS)
+    handlers.update(scan_completions())  # FN-SCN-02
     if test_only:
         from jude_api.domain.wsk.routes import completion_handlers
 
