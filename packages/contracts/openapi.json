@@ -1605,6 +1605,37 @@
         "title": "Statement",
         "type": "object"
       },
+      "Uploaded": {
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "description": "The parse job (FN-SCN-02)",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "original_sha": {
+            "description": "SHA-256 of the stored original, byte for byte",
+            "title": "Original Sha",
+            "type": "string"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scan_id",
+          "job_id",
+          "original_sha",
+          "size_bytes"
+        ],
+        "title": "Uploaded",
+        "type": "object"
+      },
       "User": {
         "additionalProperties": false,
         "description": "FN-IAM-05 output: the account without any credential.",
@@ -2782,6 +2813,139 @@
           }
         },
         "summary": "Case Contents"
+      }
+    },
+    "/api/v1/cases/{case_id}/scans": {
+      "post": {
+        "operationId": "upload_scan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+              "title": "Case Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Name of the uploaded file (display only), URL-encoded",
+            "in": "query",
+            "name": "file_name",
+            "required": true,
+            "schema": {
+              "description": "Name of the uploaded file (display only), URL-encoded",
+              "maxLength": 255,
+              "minLength": 1,
+              "pattern": "^[^/\\\\\\x00-\\x1f\\x7f]+$",
+              "title": "File Name",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Uploaded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such case"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CASE_ARCHIVED, CONSENT_REF_MISSING, REAL_DATA_DISABLED, CONFIG_NOT_SET"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "FILE_TOO_LARGE"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Upload Scan"
       }
     },
     "/api/v1/config/draft": {
