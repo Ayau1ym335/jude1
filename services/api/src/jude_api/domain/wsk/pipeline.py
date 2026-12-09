@@ -105,7 +105,7 @@ def _artifact(
             kind,
             parents or [],
             frame,
-            "mm" if frame else None,
+            ("file" if frame == "F_file" else "mm") if frame else None,
             None if stats is None else Jsonb(dict(stats)),
             None if lib_versions is None else Jsonb(dict(lib_versions)),
             display_only,
@@ -216,6 +216,17 @@ class PrepareCompletion:
         ).fetchone()
         assert scan is not None  # noqa: S101
         mm, pos, lod = blobs["scan_mm"], blobs["positive"], blobs["display_lod"]
+        imported = blobs["scan_original"]  # the parsed F_file mesh (as FN-SCN-02 records it)
+        _artifact(
+            conn,
+            case_id,
+            imported["sha256"],
+            "scan_original",
+            "artifacts",
+            imported["size_bytes"],
+            frame="F_file",
+            parents=[job.payload["inputs"][0]],
+        )
         _artifact(
             conn,
             case_id,
@@ -310,7 +321,11 @@ class PrepareCompletion:
             ),
         )
         transition(conn, version[0], Event.SAVE)
-        conn.execute("UPDATE geometry.scan SET status = 'parsed' WHERE id = %s", (scan[0],))
+        conn.execute(
+            "UPDATE geometry.scan SET status = 'parsed', import_sha = %s, file_format = %s"
+            " WHERE id = %s",
+            (imported["sha256"], report.get("format"), scan[0]),
+        )
         return aud.AuditEvent(
             "design.regenerated",
             job.requested_by,

@@ -9,7 +9,8 @@ Two jobs prove the kernel path through the worker, using the registered ops wher
      matrix checked by the transform guard (FN-KFR-03);
   4. ``positive.close_base`` v1 (FN-KOP-06), which runs ``validate.solid`` (FN-KVL-07);
   5. the display LOD of the positive (FN-KOP-04).
-  Outputs: ``scan_mm``, ``positive`` (jude-arr/1) and ``display_lod`` (jude-mesh/1). The
+  Outputs: ``scan_original`` (the imported F_file mesh, as FN-SCN-02 records it), ``scan_mm``,
+  ``positive`` (jude-arr/1) and ``display_lod`` (jude-mesh/1). The
   report carries the positive's geometry hash, the params hash of its inputs (FN-KRP-03: the
   frame row id and config version come from the API) and the per-op reports.
 
@@ -162,6 +163,7 @@ def prepare_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult
             config_version=p["config_version"],
         )
         report = {
+            "format": detected.format.value,
             "geometry_sha256": mesh_geometry_sha256(positive),
             "params_sha256": params_sha256(params_doc),
             "frame_matrix": frame.as_row_major(),
@@ -180,7 +182,12 @@ def prepare_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult
             "wsk.prepare",
             OpStatus.OK,
             report=report,
-            outputs={"scan_mm": scan_mm, "positive": positive, "display_lod": lod.mesh},
+            outputs={
+                "scan_original": imported.mesh,
+                "scan_mm": scan_mm,
+                "positive": positive,
+                "display_lod": lod.mesh,
+            },
         )
 
     return handle

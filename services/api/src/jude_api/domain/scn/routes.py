@@ -81,6 +81,7 @@ async def upload_scan(
 
     await run_in_threadpool(gates)
     cap = upload.upload_cap()
+    max_faces = upload.face_cap()
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > cap:
         raise ApiError("FILE_TOO_LARGE")
@@ -97,7 +98,7 @@ async def upload_scan(
         def record() -> dict[str, Any]:
             return upload.record_upload(
                 conn, who, store, case_id, body=body, size=size, file_name=file_name,
-                environment=env, now=now(),
+                max_faces=max_faces, environment=env, now=now(),
             )  # fmt: skip
 
         return await run_in_threadpool(idem.run, conn, record, response_model=Uploaded,

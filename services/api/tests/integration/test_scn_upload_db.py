@@ -53,6 +53,7 @@ def url(empty_db_url: str, seed_user: Callable[..., None], monkeypatch: pytest.M
         c.execute("""INSERT INTO clinical."case" (case_id, status, created_by)
                      VALUES (%s, 'active', %s)""", (CASE, ADMIN))  # fmt: skip
     monkeypatch.setenv("JUDE_UPLOAD_MAX_BYTES", str(CAP))
+    monkeypatch.setenv("JUDE_MAX_FACES", "1000000")
     return empty_db_url
 
 
@@ -142,7 +143,7 @@ def test_completion_criterion_downloaded_original_is_byte_identical(
     assert scan == ("uploaded", body["original_sha"], "Фантом T2.STL", len(PHANTOM), TECH)
     assert job is not None and job[:3] == ("scan.parse.v1", "queued", CASE)
     assert job[3]["inputs"] == [body["original_sha"]]
-    assert job[3]["params"] == {"scan_id": body["scan_id"]}
+    assert job[3]["params"] == {"scan_id": body["scan_id"], "max_faces": 1_000_000}
     assert art == [("scan_original", "scans", len(PHANTOM))]
     assert event is not None and event[:2] == (body["scan_id"], TECH)
     assert "Фантом" not in str(event[2])  # the file name stays out of the audit log
@@ -157,6 +158,7 @@ def test_completion_criterion_downloaded_original_is_byte_identical(
         ("real_data_off", "REAL_DATA_DISABLED", 409),
         ("real_data_unset", "CONFIG_NOT_SET", 409),
         ("no_cap", "CONFIG_NOT_SET", 409),
+        ("no_face_cap", "CONFIG_NOT_SET", 409),
         ("too_large", "FILE_TOO_LARGE", 413),
         ("too_large_streamed", "FILE_TOO_LARGE", 413),
         ("empty", "FILE_EMPTY", 422),
@@ -182,6 +184,8 @@ def test_completion_criterion_refusals_leave_the_case_unchanged(
             real_data(url, enabled=False)
     if setup == "no_cap":
         monkeypatch.delenv("JUDE_UPLOAD_MAX_BYTES")
+    if setup == "no_face_cap":
+        monkeypatch.delenv("JUDE_MAX_FACES")
     if setup == "too_large":
         body = PHANTOM + b"\x00" * 200
     if setup == "too_large_streamed":  # no Content-Length: refused while streaming
