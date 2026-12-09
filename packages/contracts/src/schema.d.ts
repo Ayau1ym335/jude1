@@ -435,6 +435,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/confirm-unit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Confirm Unit */
+        post: operations["post_confirm_unit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/original": {
         parameters: {
             query?: never;
@@ -444,6 +461,23 @@ export interface paths {
         };
         /** Download Original */
         get: operations["download_original"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scans/{scan_id}/unit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Unit */
+        get: operations["get_unit"];
         put?: never;
         post?: never;
         delete?: never;
@@ -767,6 +801,15 @@ export interface components {
              * @constant
              */
             confirm: true;
+        };
+        /** ConfirmUnitRequest */
+        ConfirmUnitRequest: {
+            /**
+             * Unit
+             * @description The technician's statement of the file's unit
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "inch";
         };
         /** ConsentHistory */
         ConsentHistory: {
@@ -1160,6 +1203,44 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ScanUnit */
+        ScanUnit: {
+            /**
+             * Candidates
+             * @description All four units; none preselected
+             */
+            candidates: components["schemas"]["UnitCandidate"][];
+            /** Case Confirmed */
+            case_confirmed: boolean;
+            /** Case Id */
+            case_id: string;
+            /** Import Sha */
+            import_sha: string | null;
+            /** Job Id */
+            job_id: string | null;
+            /** Mm Sha */
+            mm_sha: string | null;
+            /** Scan Id */
+            scan_id: string;
+            /** Status */
+            status: string;
+            /** Unit */
+            unit: ("mm" | "cm" | "m" | "inch") | null;
+            /**
+             * Unit Confirmed
+             * @description The mm scan exists; geometry steps may use it
+             */
+            unit_confirmed: boolean;
+            /** Unit Confirmed At */
+            unit_confirmed_at: string | null;
+            /** Unit Confirmed By */
+            unit_confirmed_by: string | null;
+            /**
+             * Unit Pending
+             * @description Stated; the mm scan is being made
+             */
+            unit_pending: boolean;
+        };
         /** SectionEdit */
         SectionEdit: {
             /**
@@ -1199,6 +1280,21 @@ export interface components {
             text_ru?: string | null;
             /** Version Id */
             version_id?: string | null;
+        };
+        /** UnitCandidate */
+        UnitCandidate: {
+            /**
+             * Extents Mm
+             * @description Bounding-box extents in mm, largest first
+             */
+            extents_mm: number[];
+            /** Factor */
+            factor: number;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "mm" | "cm" | "m" | "inch";
         };
         /** Uploaded */
         Uploaded: {
@@ -2789,6 +2885,80 @@ export interface operations {
             };
         };
     };
+    post_confirm_unit: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmUnitRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanUnit"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description CASE_ASSOC_NOT_CONFIRMED, ILLEGAL_STATE, CASE_ARCHIVED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     download_original: {
         parameters: {
             query?: never;
@@ -2820,6 +2990,46 @@ export interface operations {
             };
             /** @description BLOB_MISSING (integrity incident) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_unit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanUnit"];
+                };
+            };
+            /** @description No such scan */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
