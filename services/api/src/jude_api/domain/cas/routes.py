@@ -123,6 +123,9 @@ class CaseObject(BaseModel):
     created_by: str
     created_by_name: str | None
     created_at: datetime
+    sha256: str | None = Field(
+        description="SHA-256 of a scan's original file (FR-011); null otherwise"
+    )
 
 
 class CaseContents(BaseModel):

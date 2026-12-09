@@ -64,7 +64,8 @@ _KINDS: Final = (
 TYPES: Final = tuple(k[0] for k in _KINDS)
 _CONTENTS_SQL: Final = " UNION ALL ".join(
     f"SELECT '{kind}' AS type, o.id::text AS id, {version} AS version, {by} AS created_by,"  # noqa: S608 - module constants only
-    f" {at} AS created_at FROM {source}"
+    f" {at} AS created_at, {'o.original_sha' if kind == 'scan' else 'NULL::text'} AS sha256"
+    f" FROM {source}"
     for kind, version, by, at, source in _KINDS
 )
 
@@ -128,7 +129,7 @@ def case_header(conn: psycopg.Connection[Any], case_id: str) -> dict[str, Any]:
 def case_contents(conn: psycopg.Connection[Any], case_id: str) -> dict[str, Any]:
     header = case_header(conn, case_id)
     rows = conn.execute(
-        f"""SELECT x.type, x.id, x.version, x.created_by, u.display_name, x.created_at
+        f"""SELECT x.type, x.id, x.version, x.created_by, u.display_name, x.created_at, x.sha256
               FROM ({_CONTENTS_SQL}) x LEFT JOIN governance."user" u ON u.id = x.created_by
              ORDER BY x.created_at, x.type, x.id""",  # noqa: S608 - constant SQL, no user text
         (case_id,) * len(_KINDS),
@@ -143,6 +144,7 @@ def case_contents(conn: psycopg.Connection[Any], case_id: str) -> dict[str, Any]
                 "created_by": str(r[3]),
                 "created_by_name": r[4],
                 "created_at": r[5],
+                "sha256": r[6].strip() if r[6] else None,
             }
             for r in rows
         ],
