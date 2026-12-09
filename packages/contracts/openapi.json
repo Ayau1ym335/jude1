@@ -444,6 +444,18 @@
             "title": "Id",
             "type": "string"
           },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of a scan's original file (FR-011); null otherwise",
+            "title": "Sha256"
+          },
           "type": {
             "enum": [
               "scan",
@@ -471,7 +483,8 @@
           "version",
           "created_by",
           "created_by_name",
-          "created_at"
+          "created_at",
+          "sha256"
         ],
         "title": "CaseObject",
         "type": "object"
@@ -3985,6 +3998,62 @@
           }
         },
         "summary": "Get Job"
+      }
+    },
+    "/api/v1/scans/{scan_id}/original": {
+      "get": {
+        "operationId": "download_original",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The original bytes"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "BLOB_MISSING (integrity incident)"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Download Original"
       }
     },
     "/api/v1/users": {
