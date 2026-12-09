@@ -21,7 +21,7 @@ Migrations are **forward-only**: `downgrade()` raises, and a fix is a new migrat
 
 | Schema | Zone | Tables |
 |---|---|---|
-| `clinical` | Z-CLIN | `"case"` (quoted: `case` is a keyword), `consent_ref`, `prescription`, `scan_metadata`, `scan_secondary_use` |
+| `clinical` | Z-CLIN | `"case"` (quoted: `case` is a keyword), `consent_ref`, `prescription`, `scan_metadata`, `scan_metadata_correction`, `scan_secondary_use` |
 | `geometry` | Z-GEO | `scan`, `landmark_set`, `landmark`, `landmark_history`, `frame`, `measurement_set`, `measurement_value`, `design`, `design_version`, `operation`, `validity_report` |
 | `governance` | Z-GOV | `config_version`, `measurement_definition`, `approval`, `export` |
 | `data` | Z-GEO (blob refs) | `artifact` |
@@ -35,6 +35,13 @@ These tables have no column specification yet, so the owning task's migration cr
 - `governance`: `role_grant` (IAM), `rejection`, `report`, `template*`, `frame_definition`. (`user`, `login_failure` and `session` came with `0003_iam_accounts`.)
 - `clinical.cohort` (conditional)
 - `ops.backup_record`, `ops.blob_verification`
+
+### Scan metadata record (`0018_scan_metadata_record`, TSK-SCN-09-B)
+
+`clinical.scan_metadata` (baseline) is the acquisition record of a scan (FN-SCN-09, DATA-01):
+- **Explicit 'unknown':** `unknown_fields` lists the fields stated unknown. A CHECK per field keeps the column NULL exactly when it is listed, so NULL never means "not answered". `acquisition_date_unknown` is held equal to listing `acquisition_date`. `updated_by` gains a foreign key to the user.
+- **Lock (FR-181):** once the scan has a measurement set (`geometry.measurement_set` via `geometry.frame.scan_id`), the API refuses changes with `METADATA_LOCKED`.
+- **Corrections** after the lock go to `clinical.scan_metadata_correction`: one row per corrected field, linked to the original record (`scan_id`), with `value_before` / `value_after` (jsonb: the value or `"unknown"`), a non-blank `reason`, who and when. The original row is kept. app_rw has SELECT and INSERT only.
 
 ### Scan secondary use (`0017_scan_secondary_use`, TSK-CAS-05-B)
 
