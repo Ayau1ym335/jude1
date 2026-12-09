@@ -10,6 +10,9 @@ what each contains (FN-CAS-02).
     GET  /api/v1/cases/{case_id}/consent-ref            -> current reference + history
     POST /api/v1/cases/{case_id}/archive                -> archive the case and its objects
                                                            (clinic admin, FN-CAS-03)
+    POST /api/v1/cases/{case_id}/prescriptions?file_name=&label=
+         body = the file's bytes (PDF, JPEG, PNG)       -> 201 the prescription (FN-CAS-06)
+    GET  /api/v1/cases/{case_id}/prescriptions          -> the case's prescriptions (metadata)
 
 Refusals: 422 FIELD_TOO_LONG (clinic_ref over 64 characters), 403 ROLE_FORBIDDEN (a
 technician). A duplicate clinic_ref is a warning in ``warnings``, not a refusal.
@@ -17,16 +20,27 @@ technician). A duplicate clinic_ref is a warning in ``warnings``, not a refusal.
 
 import datetime as dt
 from datetime import date, datetime
+import hashlib
+import tempfile
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field
 
-from jude_api.domain.cas import archive, cases, consent, contents
+from jude_api.domain.cas import archive, cases, consent, contents, prescriptions
 from jude_api.platform.authz import ActionCheck
+from jude_api.platform.blb import BlobStore, blob_store
+from jude_api.platform.config_safety import environment
 from jude_api.platform.deps import Clock, Db, Requester
-from jude_api.platform.idempotency import IDEMPOTENT_RESPONSES, IdempotentRequest
+from jude_api.platform.errors import ApiError
+from jude_api.platform.idempotency import (
+    IDEMPOTENT_RESPONSES,
+    IdempotentRequest,
+    IdempotentUpload,
+)
 from jude_api.platform.schemas import ERROR_RESPONSES, ErrorResponse
+from jude_platform.blobs import SPOOL_MAX
 
 router = APIRouter(prefix="/api/v1/cases", responses=ERROR_RESPONSES)
 
@@ -258,3 +272,101 @@ def archive_case(
 ) -> Response:
     return idem.run(conn, lambda: archive.archive_case(conn, who, case_id, now=now()),
                     response_model=Archived)  # fmt: skip
+
+
+# --- FN-CAS-06 ------------------------------------------------------------------------------------
+
+
+class Prescription(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    file_name: str = Field(description="As uploaded (display only)")
+    sha256: str = Field(description="SHA-256 of the stored file, byte for byte")
+    mime: Literal["application/pdf", "image/jpeg", "image/png"]
+    size_bytes: int
+    label: str | None
+    attached_by: str
+    attached_at: datetime
+
+
+class Prescriptions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_id: str
+    prescriptions: list[Prescription] = Field(description="Newest first")
+
+
+@router.post(
+    "/{case_id}/prescriptions",
+    response_model=Prescription,
+    status_code=201,
+    openapi_extra={"requestBody": {"required": True, "content": {
+        "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}}},
+    responses={
+        **IDEMPOTENT_RESPONSES,
+        404: {"model": ErrorResponse, "description": "No such case"},
+        409: {"model": ErrorResponse, "description": "CASE_ARCHIVED, CONSENT_REF_MISSING, "
+              "REAL_DATA_DISABLED, CONFIG_NOT_SET"},
+        413: {"model": ErrorResponse, "description": "FILE_TOO_LARGE (over 20 MiB)"},
+        415: {"model": ErrorResponse, "description": "UNSUPPORTED_TYPE (not PDF, JPEG or PNG)"},
+    },
+)  # fmt: skip
+async def attach_prescription(
+    request: Request,
+    case_id: CaseId,
+    file_name: Annotated[
+        str,
+        Query(
+            min_length=1,
+            max_length=prescriptions.FILE_NAME_MAX,
+            pattern=r"^[^/\\\x00-\x1f\x7f]+$",  # no path separators, no control characters
+            description="Name of the uploaded file (display only), URL-encoded",
+        ),
+    ],
+    who: Annotated[Requester, Depends(ActionCheck("FN-CAS-06"))],
+    key: IdempotentUpload,
+    conn: Db,
+    store: Annotated[BlobStore, Depends(blob_store)],
+    env: Annotated[str, Depends(environment)],
+    now: Clock,
+    label: Annotated[
+        str | None,
+        Query(min_length=1, max_length=prescriptions.LABEL_MAX, pattern=r"^[^\x00-\x1f\x7f]+$",
+              description="Optional label (display only)"),
+    ] = None,
+) -> Response:  # fmt: skip
+    def gates() -> None:
+        with conn.transaction():  # step 1 before any byte of the body is read
+            prescriptions.check_gates(conn, case_id, env)
+
+    await run_in_threadpool(gates)
+    cap = prescriptions.MAX_BYTES
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > cap:
+        raise ApiError("FILE_TOO_LARGE")
+    with tempfile.SpooledTemporaryFile(max_size=SPOOL_MAX) as body:
+        digest, size = hashlib.sha256(), 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > cap:
+                raise ApiError("FILE_TOO_LARGE")
+            digest.update(chunk)
+            body.write(chunk)
+        idem = key.bind(digest.hexdigest())
+
+        def record() -> dict[str, Any]:
+            return prescriptions.record_prescription(
+                conn, who, store, case_id, body=body, size=size, file_name=file_name,
+                label=label, environment=env, now=now(),
+            )  # fmt: skip
+
+        return await run_in_threadpool(idem.run, conn, record, response_model=Prescription,
+                                       status_code=201)  # fmt: skip
+
+
+@router.get(
+    "/{case_id}/prescriptions",
+    response_model=Prescriptions,
+    responses={404: {"model": ErrorResponse, "description": "No such case"}},
+)
+def get_prescriptions(case_id: CaseId, who: Reader, conn: Db) -> dict[str, Any]:
+    return {"case_id": case_id, "prescriptions": prescriptions.list_prescriptions(conn, case_id)}
