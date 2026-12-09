@@ -56,6 +56,17 @@ def environment_from_env(env: Mapping[str, str] = os.environ) -> str:
     return value
 
 
+def refuse_test_values_in_production(environment: str) -> None:
+    """FN-CFG-07 step 1: in production, a test_only configuration version stops the worker."""
+    from jude_worker.jobs.cfg import EXIT_TEST_VALUE, TestValueInProductionError, check
+
+    with psycopg.connect(os.environ["JUDE_DATABASE_URL"]) as conn:
+        try:
+            check(conn, environment)
+        except TestValueInProductionError:
+            raise SystemExit(EXIT_TEST_VALUE) from None
+
+
 def health_payload(db_check: DbCheck) -> tuple[int, dict[str, object]]:
     try:
         db_check()
@@ -91,6 +102,8 @@ def make_health_server(host: str, port: int, db_check: DbCheck) -> ThreadingHTTP
 
 def main() -> None:
     configure_logging("worker", distribution="jude-worker")
+    environment = environment_from_env()  # fail fast: no default (FN-CFG-07)
+    refuse_test_values_in_production(environment)
     limits = Limits.from_env()  # fail fast: no default limits (SEC-07)
     image_digest = image_digest_from_env()
     warm_up()  # every numba kernel loaded before /healthz answers (X-06 §6.4)
@@ -107,7 +120,7 @@ def main() -> None:
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
-    handlers = make_handlers(image_digest, test_only_jobs=environment_from_env() == "test")
+    handlers = make_handlers(image_digest, test_only_jobs=environment == "test")
     jobs = threading.Thread(target=run_jobs, args=(stop, worker_id, limits, handlers), daemon=True)
     jobs.start()
     log.info("worker.started", extra={"port": port, "component": f"{len(handlers)} job types"})

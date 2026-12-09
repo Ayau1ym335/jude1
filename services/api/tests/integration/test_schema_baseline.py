@@ -45,6 +45,7 @@ EXPECTED_TABLES = {
     ("geometry", "operation"),
     ("geometry", "validity_report"),
     ("governance", "config_draft"),
+    ("governance", "deployment"),
     ("governance", "config_version"),
     ("governance", "measurement_definition"),
     ("governance", "approval"),
@@ -276,6 +277,13 @@ def test_worker_role_limited_to_job_queue(conn: Conn) -> None:
         refused(conn, errors.InsufficientPrivilege, "SELECT * FROM audit.audit_event")
         ok(conn, "UPDATE ops.job SET heartbeat_at = now() WHERE false")
         refused(conn, errors.InsufficientPrivilege, "DELETE FROM ops.job")
+        # FN-CFG-07 (0019): reads the configuration for its start-up check, writes none of it
+        ok(conn, "SELECT count(*) FROM governance.config_version")
+        ok(conn, "SELECT count(*) FROM governance.deployment")
+        refused(
+            conn, errors.InsufficientPrivilege, "UPDATE governance.config_version SET comment = ''"
+        )
+        refused(conn, errors.InsufficientPrivilege, 'SELECT * FROM governance."user"')
 
 
 def test_admin_ro_reads_but_never_writes(conn: Conn) -> None:
