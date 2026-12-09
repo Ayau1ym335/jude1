@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Log */
+        get: operations["audit_log"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -404,6 +421,57 @@ export interface components {
              * @constant
              */
             status: "archived";
+        };
+        /** AuditPage */
+        AuditPage: {
+            /**
+             * Items
+             * @description Newest first
+             */
+            items: components["schemas"]["AuditRow"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Total
+             * @description Events matching the filters (the CSV row count)
+             */
+            total: number;
+        };
+        /** AuditRow */
+        AuditRow: {
+            /**
+             * At Utc
+             * Format: date-time
+             */
+            at_utc: string;
+            /** Case Id */
+            case_id: string | null;
+            /** Object Id */
+            object_id: string | null;
+            /** Object Type */
+            object_type: string | null;
+            /** Object Version */
+            object_version: number | null;
+            /** Role */
+            role: string | null;
+            /** Seq */
+            seq: number;
+            /** Summary After */
+            summary_after: {
+                [key: string]: unknown;
+            } | null;
+            /** Summary Before */
+            summary_before: {
+                [key: string]: unknown;
+            } | null;
+            /** Type */
+            type: string;
+            /** Ui Session Id */
+            ui_session_id: string | null;
+            /** User Id */
+            user_id: string | null;
         };
         /** Case */
         Case: {
@@ -1102,6 +1170,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["About"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_log: {
+        parameters: {
+            query?: {
+                case_id?: string | null;
+                user_id?: string | null;
+                /** @description Event type */
+                type?: string | null;
+                /** @description UTC, inclusive */
+                at_from?: string | null;
+                /** @description UTC, inclusive */
+                at_to?: string | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description INVALID_FILTER */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Error (DS-24) */
