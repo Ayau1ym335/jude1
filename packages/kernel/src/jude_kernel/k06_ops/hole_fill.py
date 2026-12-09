@@ -153,7 +153,7 @@ def _norm(x: NDArray[np.float64]) -> float:
 def _angle(at: NDArray[np.float64], a: NDArray[np.float64], b: NDArray[np.float64]) -> float:
     u, w = a - at, b - at
     c = np.cross(u, w)
-    return math.atan2(_norm(c), float(u @ w))
+    return math.atan2(_norm(c), float(u[0] * w[0] + u[1] * w[1] + u[2] * w[2]))
 
 
 def _relax(pts: list[NDArray[np.float64]], tris: list[list[int]], boundary: set[tuple[int, int]],
@@ -333,7 +333,7 @@ def fill_holes(
         local_pts = [p[j].copy() for j in range(n)]
         local = [list(t) for t in triangulate_loop(p, outside).tolist()]
         if refine:
-            sigma = [(np.linalg.norm(p[j] - p[j - 1]) + np.linalg.norm(p[(j + 1) % n] - p[j])) / 2
+            sigma = [(_norm(p[j] - p[j - 1]) + _norm(p[(j + 1) % n] - p[j])) / 2
                      for j in range(n)]  # fmt: skip
             boundary = {((j + 1) % n, j) for j in range(n)}  # patch side of each loop edge
             refine_patch(local_pts, local, [float(s) for s in sigma], boundary)
