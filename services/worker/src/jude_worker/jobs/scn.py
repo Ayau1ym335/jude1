@@ -14,7 +14,14 @@ uploaded bytes the parent loaded and re-hashed (FN-BLB-01):
 4. **Output** ``scan_original`` (jude-arr/1) and the import report: format, vertex and face
    counts, merged vertices, polygons triangulated and the parser's notices about what was
    ignored (``ignored``: texture coordinates, normals, colours, materials ..., with counts).
-   The completion handler in the API records it on the scan (FN-SCN-02 step 5).
+   The report also carries the bounding box in the file's units (``bbox_min``/``bbox_max``),
+   from which FN-SCN-04 shows the extents under every candidate unit before the technician
+   confirms one. The completion handler in the API records it on the scan (FN-SCN-02 step 5).
+
+``scan.to_mm.v1`` (FN-SCN-04 step 2; FN-KFR-01, ALG-30): the parsed mesh (F_file) scaled to mm by
+the registered op ``units.to_mm`` v1 with the technician's confirmed ``unit``, which is never
+defaulted (missing: PARAM_NOT_SET; unknown: PARAM_INVALID). Output ``scan_mm`` (jude-arr/1,
+F_scan); the report has the unit, its factor, the op's identity and the mm bounding box.
 
 Refusals are the readers' catalogued codes: UNSUPPORTED_TYPE or FILE_UNREADABLE (unknown or
 broken content), FILE_EMPTY, FACE_LIMIT, NON_FINITE_COORDINATES. A refused file is
@@ -24,7 +31,10 @@ deterministic, so the job fails without retry and the scan is marked rejected wi
 from collections.abc import Callable, Mapping
 from typing import Any, Final
 
-from jude_kernel.core import Frame, MeshArrays, OpResult, OpStatus
+import numpy as np
+
+from jude_kernel.core import Frame, MeshArrays, OpResult, OpStatus, decode_mesh, run
+from jude_kernel.core.registry import REGISTRY
 from jude_kernel.core.runner import lib_versions
 from jude_kernel.k01_io import (
     FileFormat,
@@ -36,11 +46,15 @@ from jude_kernel.k01_io import (
     parse_stl,
 )
 from jude_kernel.k01_io.indexed_mesh import IndexedMesh
+from jude_kernel.k03_frames.units import UNITS_TO_MM
+from jude_kernel.k08_replay import validate_params
 from jude_kernel.version import KERNEL_VERSION
 from jude_worker.jobs.blob_io import INPUT_BLOBS
 
 SCAN_PARSE: Final = "scan.parse.v1"
 OUTPUT: Final = "scan_original"
+SCAN_TO_MM: Final = "scan.to_mm.v1"
+MM_OUTPUT: Final = "scan_mm"
 
 
 def _result(
@@ -50,10 +64,11 @@ def _result(
     outputs: Mapping[str, MeshArrays] | None = None,
     report: Mapping[str, Any] | None = None,
     reason: str | None = None,
+    op_type: str = "scan.parse",
 ) -> OpResult:
     return OpResult(
         status=status,
-        op_type="scan.parse",
+        op_type=op_type,
         op_version=1,
         outputs=dict(outputs or {}),
         report=dict(report or {}),
@@ -62,6 +77,13 @@ def _result(
         image_digest=image_digest,
         lib_versions=lib_versions(),
     )
+
+
+def bbox(mesh: MeshArrays) -> dict[str, list[float]]:
+    """Per-axis minimum and maximum of the vertices (the mesh has at least one face)."""
+    V = np.asarray(mesh.V, dtype=np.float64)  # noqa: N806 - DS-01
+    return {"bbox_min": [float(x) for x in V.min(axis=0)],
+            "bbox_max": [float(x) for x in V.max(axis=0)]}  # fmt: skip
 
 
 def _notice_list(notices: Mapping[str, int]) -> tuple[str, ...]:
@@ -113,9 +135,33 @@ def parse_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
         mesh = imported.mesh
         assert imported.stats is not None  # noqa: S101 - set with the mesh
         report |= {"source_sha256": sha, "n_vertices": mesh.n_vertices, "n_faces": mesh.n_faces,
-                   **imported.stats.as_json()}  # fmt: skip
+                   **imported.stats.as_json(), **bbox(mesh)}  # fmt: skip
         if mesh.frame is not Frame.F_FILE:  # pragma: no cover - FN-KIO-05 builds F_file meshes
             raise AssertionError("imported meshes are in F_file")
         return _result(image_digest, OpStatus.OK, outputs={OUTPUT: mesh}, report=report)
+
+    return handle
+
+
+def to_mm_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
+    """The ``scan.to_mm.v1`` handler: ``units.to_mm`` v1 on the parsed mesh."""
+
+    def handle(payload: Mapping[str, Any]) -> OpResult:
+        params = payload.get("params", {})
+        (sha,) = payload["inputs"]
+        mesh = decode_mesh(payload[INPUT_BLOBS][sha])
+        op_params = {"unit": params["unit"]} if "unit" in params else {}
+        out = run(REGISTRY, UNITS_TO_MM, 1, {"mesh": mesh}, op_params,
+                  validate=validate_params, image_digest=image_digest)  # fmt: skip
+        stamp = {"op_type": UNITS_TO_MM, "op_version": 1, "source_sha256": sha}
+        if out.status is not OpStatus.OK:
+            return _result(image_digest, out.status, reason=out.reason_code,
+                           report={**stamp, **out.report}, op_type="scan.to_mm")  # fmt: skip
+        scan_mm = out.outputs["mesh"]
+        report = {**stamp, **out.report, "n_vertices": scan_mm.n_vertices,
+                  "n_faces": scan_mm.n_faces, "frame": scan_mm.frame.value,
+                  **bbox(scan_mm)}  # fmt: skip
+        return _result(image_digest, OpStatus.OK, outputs={MM_OUTPUT: scan_mm}, report=report,
+                       op_type="scan.to_mm")  # fmt: skip
 
     return handle

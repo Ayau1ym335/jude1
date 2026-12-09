@@ -772,6 +772,27 @@
         "title": "ConfirmRequest",
         "type": "object"
       },
+      "ConfirmUnitRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "unit": {
+            "description": "The technician's statement of the file's unit",
+            "enum": [
+              "mm",
+              "cm",
+              "m",
+              "inch"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit"
+        ],
+        "title": "ConfirmUnitRequest",
+        "type": "object"
+      },
       "ConsentHistory": {
         "additionalProperties": false,
         "properties": {
@@ -1708,6 +1729,135 @@
         "title": "Published",
         "type": "object"
       },
+      "ScanUnit": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "description": "All four units; none preselected",
+            "items": {
+              "$ref": "#/components/schemas/UnitCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "case_confirmed": {
+            "title": "Case Confirmed",
+            "type": "boolean"
+          },
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "import_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Sha"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "mm_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mm Sha"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mm",
+                  "cm",
+                  "m",
+                  "inch"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_confirmed": {
+            "description": "The mm scan exists; geometry steps may use it",
+            "title": "Unit Confirmed",
+            "type": "boolean"
+          },
+          "unit_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Confirmed At"
+          },
+          "unit_confirmed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Confirmed By"
+          },
+          "unit_pending": {
+            "description": "Stated; the mm scan is being made",
+            "title": "Unit Pending",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scan_id",
+          "case_id",
+          "status",
+          "import_sha",
+          "case_confirmed",
+          "candidates",
+          "unit",
+          "unit_pending",
+          "unit_confirmed",
+          "unit_confirmed_by",
+          "unit_confirmed_at",
+          "job_id",
+          "mm_sha"
+        ],
+        "title": "ScanUnit",
+        "type": "object"
+      },
       "SectionEdit": {
         "additionalProperties": false,
         "properties": {
@@ -1797,6 +1947,40 @@
           "status"
         ],
         "title": "Statement",
+        "type": "object"
+      },
+      "UnitCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "extents_mm": {
+            "description": "Bounding-box extents in mm, largest first",
+            "items": {
+              "type": "number"
+            },
+            "title": "Extents Mm",
+            "type": "array"
+          },
+          "factor": {
+            "title": "Factor",
+            "type": "number"
+          },
+          "unit": {
+            "enum": [
+              "mm",
+              "cm",
+              "m",
+              "inch"
+            ],
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "factor",
+          "extents_mm"
+        ],
+        "title": "UnitCandidate",
         "type": "object"
       },
       "Uploaded": {
@@ -4264,6 +4448,114 @@
         "summary": "Post Confirm"
       }
     },
+    "/api/v1/scans/{scan_id}/confirm-unit": {
+      "post": {
+        "operationId": "post_confirm_unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmUnitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanUnit"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CASE_ASSOC_NOT_CONFIRMED, ILLEGAL_STATE, CASE_ARCHIVED"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Post Confirm Unit"
+      }
+    },
     "/api/v1/scans/{scan_id}/original": {
       "get": {
         "operationId": "download_original",
@@ -4318,6 +4610,56 @@
           }
         },
         "summary": "Download Original"
+      }
+    },
+    "/api/v1/scans/{scan_id}/unit": {
+      "get": {
+        "operationId": "get_unit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanUnit"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Unit"
       }
     },
     "/api/v1/users": {
