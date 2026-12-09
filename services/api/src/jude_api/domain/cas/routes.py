@@ -8,6 +8,8 @@ what each contains (FN-CAS-02).
     PUT  /api/v1/cases/{case_id}/consent-ref            -> new consent reference version
                                                            (clinic admin, FN-CAS-04)
     GET  /api/v1/cases/{case_id}/consent-ref            -> current reference + history
+    POST /api/v1/cases/{case_id}/archive                -> archive the case and its objects
+                                                           (clinic admin, FN-CAS-03)
 
 Refusals: 422 FIELD_TOO_LONG (clinic_ref over 64 characters), 403 ROLE_FORBIDDEN (a
 technician). A duplicate clinic_ref is a warning in ``warnings``, not a refusal.
@@ -20,7 +22,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from jude_api.domain.cas import cases, consent, contents
+from jude_api.domain.cas import archive, cases, consent, contents
 from jude_api.platform.authz import ActionCheck
 from jude_api.platform.deps import Clock, Db, Requester
 from jude_api.platform.idempotency import IDEMPOTENT_RESPONSES, IdempotentRequest
@@ -223,3 +225,33 @@ def set_consent_ref(
 )
 def get_consent_ref(case_id: CaseId, who: Reader, conn: Db) -> dict[str, Any]:
     return consent.consent_history(conn, case_id)
+
+
+# --- FN-CAS-03 ------------------------------------------------------------------------------------
+
+
+class Archived(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_id: str
+    status: Literal["archived"]
+    archived_at: datetime
+
+
+@router.post(
+    "/{case_id}/archive",
+    response_model=Archived,
+    responses={
+        **IDEMPOTENT_RESPONSES,
+        404: {"model": ErrorResponse, "description": "No such case"},
+        409: {"model": ErrorResponse, "description": "ACTIVE_APPROVAL_IN_USE, CASE_ARCHIVED"},
+    },
+)
+def archive_case(
+    case_id: CaseId,
+    who: Annotated[Requester, Depends(ActionCheck("FN-CAS-03"))],
+    idem: IdempotentRequest,
+    conn: Db,
+    now: Clock,
+) -> Response:
+    return idem.run(conn, lambda: archive.archive_case(conn, who, case_id, now=now()),
+                    response_model=Archived)  # fmt: skip
