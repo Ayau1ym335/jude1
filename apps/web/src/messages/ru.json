@@ -52,5 +52,7 @@
   "about.apiVersion": "Версия API",
   "nav.main": "Основная навигация",
   "nav.about": "О программе",
-  "nav.caseSteps": "Шаги работы с делом"
+  "nav.caseSteps": "Шаги работы с делом",
+  "format.pending": "—",
+  "format.unavailable": "Сервер недоступен. Значения будут показаны после соединения с сервером."
 }
