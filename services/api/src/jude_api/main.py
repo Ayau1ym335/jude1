@@ -19,6 +19,7 @@ import psycopg
 from jude_api.domain.aud import verify as audit_verify
 from jude_api.domain.aud.export import router as audit_csv_router
 from jude_api.domain.aud.routes import router as audit_router
+from jude_api.domain.cas.prescriptions import router as prescriptions_router
 from jude_api.domain.cas.routes import router as cases_router
 from jude_api.domain.cas.secondary_use import router as secondary_use_router
 from jude_api.domain.cfg.routes import router as config_router
@@ -133,6 +134,7 @@ def create_app(
         app.include_router(wsk_router)
     app.include_router(auth_router)
     app.include_router(users_router)
+    app.include_router(prescriptions_router)  # FN-CAS-07
     app.include_router(probe_router(metrics, readiness_checks))
     assert_mutations_need_a_session(app, requester)  # deny by default (FN-IAM-02, SEC-20)
     intended_use()  # SAF-01: a malformed statement file stops the start (fail fast)
