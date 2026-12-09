@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audit Csv */
+        get: operations["audit_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit/verify": {
         parameters: {
             query?: never;
@@ -482,6 +499,11 @@ export interface components {
             at_utc: string;
             /** Case Id */
             case_id: string | null;
+            /**
+             * Hash
+             * @description The event's link in the hash chain (ALG-58)
+             */
+            hash: string;
             /** Object Id */
             object_id: string | null;
             /** Object Type */
@@ -1299,6 +1321,62 @@ export interface operations {
             };
             /** @description INVALID_FILTER */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    audit_csv: {
+        parameters: {
+            query?: {
+                case_id?: string | null;
+                user_id?: string | null;
+                /** @description Event type */
+                type?: string | null;
+                /** @description UTC, inclusive */
+                at_from?: string | null;
+                /** @description UTC, inclusive */
+                at_to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The filtered log, UTF-8 CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
+                };
+            };
+            /** @description INVALID_FILTER */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description AUDIT_UNAVAILABLE */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

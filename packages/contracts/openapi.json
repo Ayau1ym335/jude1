@@ -123,6 +123,11 @@
             ],
             "title": "Case Id"
           },
+          "hash": {
+            "description": "The event's link in the hash chain (ALG-58)",
+            "title": "Hash",
+            "type": "string"
+          },
           "object_id": {
             "anyOf": [
               {
@@ -234,7 +239,8 @@
           "case_id",
           "ui_session_id",
           "summary_before",
-          "summary_after"
+          "summary_after",
+          "hash"
         ],
         "title": "AuditRow",
         "type": "object"
@@ -2234,6 +2240,143 @@
           }
         },
         "summary": "Audit Log"
+      }
+    },
+    "/api/v1/audit.csv": {
+      "get": {
+        "operationId": "audit_csv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "case_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^J-[0-9A-HJKMNP-TV-Z]{8}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Case Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "description": "Event type",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Event type",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "UTC, inclusive",
+            "in": "query",
+            "name": "at_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC, inclusive",
+              "title": "At From"
+            }
+          },
+          {
+            "description": "UTC, inclusive",
+            "in": "query",
+            "name": "at_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "UTC, inclusive",
+              "title": "At To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {}
+            },
+            "description": "The filtered log, UTF-8 CSV"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "INVALID_FILTER"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "AUDIT_UNAVAILABLE"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Audit Csv"
       }
     },
     "/api/v1/audit/verify": {

@@ -40,6 +40,7 @@ class AuditRow(BaseModel):
     ui_session_id: str | None
     summary_before: dict[str, Any] | None
     summary_after: dict[str, Any] | None
+    hash: str = Field(description="The event's link in the hash chain (ALG-58)")
 
 
 class AuditPage(BaseModel):

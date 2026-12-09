@@ -87,7 +87,8 @@ _COUNT_SQL: Final = """
 """
 _SELECT_SQL: Final = """
     SELECT e.seq, e.at_utc, e.type, e.user_id, e.role, e.object_type, e.object_id,
-           e.object_version, e.case_id, e.ui_session_id, s.summary_before, s.summary_after
+           e.object_version, e.case_id, e.ui_session_id, s.summary_before, s.summary_after,
+           e.hash
       FROM audit.audit_event e LEFT JOIN audit.audit_summary s ON s.seq = e.seq
      WHERE (%(case)s::text IS NULL OR e.case_id = %(case)s)
        AND (%(user)s::uuid IS NULL OR e.user_id = %(user)s)
@@ -117,7 +118,7 @@ def select_events(
         {"seq": r[0], "at_utc": r[1], "type": r[2], "user_id": str(r[3]) if r[3] else None,
          "role": r[4], "object_type": r[5], "object_id": r[6], "object_version": r[7],
          "case_id": r[8], "ui_session_id": r[9], "summary_before": r[10],
-         "summary_after": r[11]}
+         "summary_after": r[11], "hash": r[12]}
         for r in rows
     ]  # fmt: skip
 
