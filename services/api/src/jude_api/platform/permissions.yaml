@@ -38,7 +38,7 @@ actions:
   FN-CAS-03: {name: Archive case or object, allow: [clinic_admin], basis: fs}
   FN-CAS-04: {name: Record consent reference, allow: [clinic_admin], basis: fs}
   FN-CAS-05: {name: Set secondary-use permission per scan, allow: [clinic_admin], basis: fs}
-  FN-CAS-06: {name: Attach prescription document, allow: [clinic_admin], basis: owner}
+  FN-CAS-06: {name: Attach prescription document, allow: [technician, clinic_admin], basis: owner}  # IDR-29 + owner 2026-12-09
   FN-CAS-07: {name: View or download prescription document, allow: [technician, clinic_admin], basis: owner}
   # --- scans -------------------------------------------------------------------------------
   FN-SCN-01: {name: Upload scan file, allow: [technician], basis: fr-130}
