@@ -114,20 +114,19 @@ def _json(body: bytes, status_code: int, *, replayed: bool) -> Response:
     return Response(body, status_code=status_code, media_type="application/json", headers=headers)
 
 
-async def idempotent(
-    request: Request,
-    who: CurrentRequester,
-    raw: Annotated[
-        str | None,
-        Header(
-            alias=KEY_HEADER,
-            description=(
-                "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4"
-                " chosen by the client per operation; send it again to retry (FN-API-01)."
-            ),
+KeyHeader = Annotated[
+    str | None,
+    Header(
+        alias=KEY_HEADER,
+        description=(
+            "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4"
+            " chosen by the client per operation; send it again to retry (FN-API-01)."
         ),
-    ] = None,
-) -> Idempotent:
+    ),
+]
+
+
+def _checked_key(raw: str | None) -> str:
     if raw is None:
         raise ApiError("IDEMPOTENCY_KEY_REQUIRED")
     try:
@@ -136,11 +135,46 @@ async def idempotent(
         raise _invalid(KEY_HEADER) from None
     if key.version != 4 or str(key) != raw.lower():
         raise _invalid(KEY_HEADER)
-    path = request.url.path + (f"?{request.url.query}" if request.url.query else "")
-    return Idempotent(who, str(key), request_sha(request.method, path, await request.body()))
+    return str(key)
+
+
+def _path(request: Request) -> str:
+    return request.url.path + (f"?{request.url.query}" if request.url.query else "")
+
+
+async def idempotent(request: Request, who: CurrentRequester, raw: KeyHeader = None) -> Idempotent:
+    key = _checked_key(raw)
+    return Idempotent(who, key, request_sha(request.method, _path(request), await request.body()))
 
 
 IdempotentRequest = Annotated[Idempotent, Depends(idempotent)]
+
+
+@dataclass(frozen=True)
+class UploadKey:
+    """The Idempotency-Key of a streamed upload, before its body is read.
+
+    ``idempotent`` hashes the whole body, which would read an upload into memory before its
+    size is checked. An upload route streams the body itself (hashing it as it goes) and then
+    ``bind``s its SHA-256: the request hash covers method, path and the body's SHA-256, so the
+    same file with the same key replays and a different file with that key is refused.
+    """
+
+    who: Requester
+    key: str
+    method: str
+    path: str
+
+    def bind(self, body_sha256: str) -> Idempotent:
+        body = f"sha256:{body_sha256}".encode()
+        return Idempotent(self.who, self.key, request_sha(self.method, self.path, body))
+
+
+def idempotent_upload(request: Request, who: CurrentRequester, raw: KeyHeader = None) -> UploadKey:
+    return UploadKey(who, _checked_key(raw), request.method, _path(request))
+
+
+IdempotentUpload = Annotated[UploadKey, Depends(idempotent_upload)]
 
 # For the ``responses=`` of every idempotent route (OpenAPI only).
 IDEMPOTENT_RESPONSES: Final[dict[int | str, dict[str, Any]]] = {
@@ -154,7 +188,8 @@ def assert_mutations_are_idempotent(app: FastAPI) -> None:
     missing = [
         f"{method} {path}"
         for method, path, dependant in mutating_routes(app)
-        if (method, path) not in SESSIONLESS and not depends_on(dependant, idempotent)
+        if (method, path) not in SESSIONLESS
+        and not (depends_on(dependant, idempotent) or depends_on(dependant, idempotent_upload))
     ]
     if missing:
         raise RuntimeError(f"mutating routes without Idempotency-Key: {', '.join(missing)}")
