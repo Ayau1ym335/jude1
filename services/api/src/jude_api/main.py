@@ -148,6 +148,7 @@ def build() -> FastAPI:
     environment = config_safety.environment_from_env()  # fail fast: no default (FN-CFG-07)
     with _app_connection() as conn:
         config_safety.check_no_test_only_in_production(conn, environment)
+        config_safety.record_environment(conn, environment, deps.utc_now())
     test_only = environment == "test"
     app = create_app(test_only_routes=test_only)
     handlers = dict(completion.HANDLERS)

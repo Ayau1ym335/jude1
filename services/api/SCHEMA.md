@@ -36,6 +36,14 @@ These tables have no column specification yet, so the owning task's migration cr
 - `clinical.cohort` (conditional)
 - `ops.backup_record`, `ops.blob_verification`
 
+### Deployment environment (`0019_deployment_environment`, TSK-CFG-07-J)
+
+The database records which environment it serves, so production refuses test fixture values (FN-CFG-07):
+- **`governance.deployment`** has one row (`singleton = true`): `environment` (`production` or `test`) and `recorded_at`. The API records it on its first start, from `JUDE_ENVIRONMENT`; there is no default. app_rw has SELECT and INSERT only, so the row is never changed.
+- **A mismatch refuses start:** an API started with the other environment logs `CONFIG_TEST_VALUE_IN_PROD` and exits.
+- **Triggers:** once the deployment is production, any `governance.config_version` row with `test_only` is refused. Recording production is also refused while a test_only version exists. Both raise SQLSTATE `P0001` with the prefix `CONFIG_TEST_VALUE_IN_PROD`.
+- **worker_rw** gets USAGE on `governance` and SELECT on `config_version` and `deployment`, for its start-up check and `jude-config-check`.
+
 ### Scan metadata record (`0018_scan_metadata_record`, TSK-SCN-09-B)
 
 `clinical.scan_metadata` (baseline) is the acquisition record of a scan (FN-SCN-09, DATA-01):
@@ -168,7 +176,7 @@ Everything happens in the caller's transaction, so a rollback removes the event.
 | Role | clinical, geometry, governance, data, ops | audit |
 |---|---|---|
 | `app_rw` | SELECT, INSERT, UPDATE. DELETE only on `geometry.operation`, `geometry.landmark` and `ops.idempotency_key`. No UPDATE on the immutable tables: `data.artifact`, `geometry.landmark_history`, `geometry.measurement_value`, `geometry.validity_report`, `governance.measurement_definition`. | none |
-| `worker_rw` | `ops.job` SELECT, UPDATE only | none |
+| `worker_rw` | `ops.job` SELECT, UPDATE; `governance.config_version` and `governance.deployment` SELECT (0019) | none |
 | `audit_append` | none | SELECT, INSERT on `audit_event` and `audit_summary`; SELECT on `chain_head`; EXECUTE on `audit.append_event` |
 | `admin_ro` | SELECT | SELECT |
 
