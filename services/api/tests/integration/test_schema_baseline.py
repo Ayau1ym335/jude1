@@ -31,6 +31,7 @@ EXPECTED_TABLES = {
     ("clinical", "consent_ref"),
     ("clinical", "prescription"),
     ("clinical", "scan_metadata"),
+    ("clinical", "scan_secondary_use"),
     ("geometry", "scan"),
     ("geometry", "landmark_set"),
     ("geometry", "landmark"),

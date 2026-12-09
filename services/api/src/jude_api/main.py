@@ -20,6 +20,7 @@ from jude_api.domain.aud import verify as audit_verify
 from jude_api.domain.aud.export import router as audit_csv_router
 from jude_api.domain.aud.routes import router as audit_router
 from jude_api.domain.cas.routes import router as cases_router
+from jude_api.domain.cas.secondary_use import router as secondary_use_router
 from jude_api.domain.cfg.routes import router as config_router
 from jude_api.domain.iam.routes import router as auth_router
 from jude_api.domain.iam.user_routes import router as users_router
@@ -122,6 +123,7 @@ def create_app(
     app.include_router(scan_original_router)
     app.include_router(scan_confirm_router)
     app.include_router(scan_unit_router)
+    app.include_router(secondary_use_router)
     app.include_router(about_router)
     if test_only_routes:
         from jude_api.domain.wsk.routes import router as wsk_router
