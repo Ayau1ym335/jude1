@@ -222,6 +222,31 @@ def edge_topology(V: Any, F: Any) -> TopologyReport:  # noqa: N803 - DS-01
     )
 
 
+def non_manifold_vertex_mask(n_vertices: int, F: Any) -> NDArray[np.bool_]:  # noqa: N803
+    """Per vertex: True on a non-manifold edge (> 2 faces), at a non-manifold fan, or in a face
+    with a repeated index (the same rules as ``edge_topology``; for ops that must leave such
+    places alone, FN-KOP-03)."""
+    f = np.asarray(F, dtype=np.int32)
+    mask = np.zeros(n_vertices, dtype=np.bool_)
+    if f.shape[0] == 0:
+        return mask
+    proper = (f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])
+    mask[f[~proper].reshape(-1)] = True
+    f = f[proper]
+    if f.shape[0] == 0:
+        return mask
+    a = f.reshape(-1).astype(np.int64)
+    b = np.roll(f, -1, axis=1).reshape(-1).astype(np.int64)
+    lo, hi = np.minimum(a, b), np.maximum(a, b)
+    keys = lo * max(n_vertices, 1) + hi
+    uniq, counts = np.unique(keys, return_counts=True)
+    bad = uniq[counts > 2]
+    mask[(bad // max(n_vertices, 1)).astype(np.int64)] = True
+    mask[(bad % max(n_vertices, 1)).astype(np.int64)] = True
+    mask[_fan_counts(f, keys, n_vertices) > 1] = True
+    return mask
+
+
 def warm_up() -> None:
     """Compile (or load from cache) the union-find kernels (X-06 §6.4)."""
     edge_topology(np.eye(3), np.array([[0, 1, 2]], np.int32))

@@ -251,7 +251,8 @@ def test_property_removing_faces_never_passes(removed: set[int]) -> None:
      "jude_kernel.ops.positive_close_base", "jude_kernel.k06_ops.base_closure",
      "jude_kernel.shared.polygon", "jude_kernel.k01_io.obj_parse",
      "jude_kernel.ops.cleanup_remove_faces", "jude_kernel.k06_ops.remove_faces",
-     "jude_kernel.ops.cleanup_fill_holes", "jude_kernel.k06_ops.hole_fill"],
+     "jude_kernel.ops.cleanup_fill_holes", "jude_kernel.k06_ops.hole_fill",
+     "jude_kernel.ops.cleanup_decimate", "jude_kernel.k06_ops.decimate"],
 )  # fmt: skip
 def test_registry_builds_whichever_kernel_module_is_imported_first(first: str) -> None:
     """core.registry imports the op specs while core initialises: no order may hit a cycle."""
@@ -263,6 +264,6 @@ def test_registry_builds_whichever_kernel_module_is_imported_first(first: str) -
     argv = [sys.executable, "-c", code]  # fixed module names from the list above
     out = subprocess.run(argv, capture_output=True, text=True, check=True).stdout  # noqa: S603
     assert out.strip() == (
-        "['cleanup.fill_holes', 'cleanup.remove_faces', 'positive.close_base', 'units.to_mm',"
-        " 'validate.solid']"
+        "['cleanup.decimate', 'cleanup.fill_holes', 'cleanup.remove_faces', 'positive.close_base',"
+        " 'units.to_mm', 'validate.solid']"
     )
