@@ -178,6 +178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases/{case_id}/artifacts/{sha}/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Selection */
+        post: operations["post_selection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cases/{case_id}/consent-ref": {
         parameters: {
             query?: never;
@@ -1516,6 +1533,42 @@ export interface components {
              */
             value: unknown;
         };
+        /** SelectionQueued */
+        SelectionQueued: {
+            /**
+             * Href
+             * @description Poll this for the face ids (FN-JOB-03)
+             */
+            href: string;
+            /** Job Id */
+            job_id: string;
+        };
+        /** SelectionRequest */
+        SelectionRequest: {
+            /**
+             * Face Id
+             * @description Picked face (component mode)
+             */
+            face_id?: number | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "polygon" | "component";
+            /**
+             * Polygon
+             * @description Selection polygon in normalised device coordinates (polygon mode)
+             */
+            polygon?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * View Projection
+             * @description Camera view-projection matrix, 16 numbers row-major (polygon mode)
+             */
+            view_projection?: number[] | null;
+        };
         /** SessionUser */
         SessionUser: {
             /** Display Name */
@@ -2234,6 +2287,72 @@ export interface operations {
             };
             /** @description CONFIG_NOT_SET: no display budget */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_selection: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                case_id: string;
+                sha: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SelectionQueued"];
+                };
+            };
+            /** @description No such full-resolution mesh */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

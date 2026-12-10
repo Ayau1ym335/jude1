@@ -72,6 +72,7 @@ actions:
   FN-RPT-01: {name: Generate case report PDF, allow: [technician, clinic_admin], basis: owner}
   FN-RPT-03: {name: Download report, allow: [technician, clinic_admin], basis: owner}
   # --- application shell (FN-UIX-06 has no precondition: every signed-in role) -------------
+  FN-UIX-05: {name: Region selection tools, allow: [technician], basis: fr-130}
   FN-UIX-06: {name: Number and time formatting, allow: [technician, clinic_admin], basis: fs}
 
 # Routes reachable without a session (no action key): FN-IAM-01 and the health probe.

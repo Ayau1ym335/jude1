@@ -198,7 +198,12 @@ def test_completion_criterion_test_only_work_is_never_released(url: str, tmp_pat
 def test_routes_and_jobs_exist_only_in_a_test_environment(url: str) -> None:
     production_app = create_app(db_check=lambda: None, readiness_checks={})
     assert not [r for r in production_app.routes if getattr(r, "path", "").startswith(DEV)]
-    assert set(make_handlers(DIGEST)) == {"display.lod.v1", "scan.parse.v1", "scan.to_mm.v1"}
+    assert set(make_handlers(DIGEST)) == {
+        "display.lod.v1",
+        "scan.parse.v1",
+        "scan.to_mm.v1",
+        "uix.select.v1",
+    }
     assert {"wsk.prepare.v1", "wsk.export.v1"} <= set(make_handlers(DIGEST, test_only_jobs=True))
     for value in ("", "prod", "dev"):
         with pytest.raises(config_safety.ConfigSafetyError):
