@@ -36,6 +36,14 @@ These tables have no column specification yet, so the owning task's migration cr
 - `clinical.cohort` (conditional)
 - `ops.backup_record`, `ops.blob_verification`
 
+### Scan integrity report (`0020_scan_integrity`, TSK-SCN-05-J)
+
+When the scan exists in mm, its completion queues `scan.integrity.v1` (FN-SCN-05). The outcome lands on `geometry.scan`:
+- **`integrity_job_id`**: the job of the current report. A result from an older job is discarded.
+- **`integrity_report`** (jsonb): the FN-KVL-01..06 metrics and the kernel version, when the job succeeded.
+- **`integrity_reason`**: the catalogued code when it failed (`SELF_INTERSECTION_TIMEOUT`, `PARAM_NOT_SET` …). A refused report is never stored as zeros.
+- **CHECK:** a report and a reason never coexist, and both need the job.
+
 ### Deployment environment (`0019_deployment_environment`, TSK-CFG-07-J)
 
 The database records which environment it serves, so production refuses test fixture values (FN-CFG-07):

@@ -18,6 +18,10 @@ uploaded bytes the parent loaded and re-hashed (FN-BLB-01):
    from which FN-SCN-04 shows the extents under every candidate unit before the technician
    confirms one. The completion handler in the API records it on the scan (FN-SCN-02 step 5).
 
+``scan.integrity.v1`` (FN-SCN-05): the integrity report of the scan in mm (``integrity_report``):
+FN-KVL-01..06 counts, a self-intersection work budget ``max_pairs`` that is never defaulted, and
+SELF_INTERSECTION_TIMEOUT (never 0) when the budget is exceeded.
+
 ``scan.to_mm.v1`` (FN-SCN-04 step 2; FN-KFR-01, ALG-30): the parsed mesh (F_file) scaled to mm by
 the registered op ``units.to_mm`` v1 with the technician's confirmed ``unit``, which is never
 defaulted (missing: PARAM_NOT_SET; unknown: PARAM_INVALID). Output ``scan_mm`` (jude-arr/1,
@@ -163,5 +167,86 @@ def to_mm_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
                   **bbox(scan_mm)}  # fmt: skip
         return _result(image_digest, OpStatus.OK, outputs={MM_OUTPUT: scan_mm}, report=report,
                        op_type="scan.to_mm")  # fmt: skip
+
+    return handle
+
+
+SCAN_INTEGRITY: Final = "scan.integrity.v1"
+
+
+def integrity_report(mesh: MeshArrays, max_pairs: int) -> tuple[dict[str, Any], str | None]:
+    """FN-SCN-05 steps 1-2: the integrity metrics of the scan in mm, or the refusal code.
+
+    The counts are the FN-KVL functions' own: topology (FN-KVL-01), degenerate faces (FN-KVL-02,
+    exact, IDR-22), components (FN-KVL-03), orientation (FN-KVL-04), self-intersecting pairs
+    (FN-KVL-05, within the work budget ``max_pairs``: over it the report is refused with
+    SELF_INTERSECTION_TIMEOUT, never reported as 0) and closure / bounding box (FN-KVL-06).
+    """
+    from jude_kernel.k02_validate import (
+        EPSILON_AREA_MM2,
+        closure_metrics,
+        connected_components,
+        degenerate_faces,
+        edge_topology,
+        orientation,
+        self_intersections,
+    )
+
+    v, f = np.asarray(mesh.V), np.asarray(mesh.F)
+    crossing = self_intersections(v, f, max_pairs=max_pairs)
+    if crossing.count is None:
+        return {"candidate_pairs": crossing.candidate_pairs, "max_pairs": max_pairs}, (
+            crossing.reason_code or "SELF_INTERSECTION_TIMEOUT")  # fmt: skip
+    topo = edge_topology(v, f)
+    degenerate = degenerate_faces(v, f)
+    parts = connected_components(v, f)
+    winding = orientation(v, f)
+    closure = closure_metrics(v, f)
+    extents = closure.extents_mm
+    report = {
+        "triangles": int(f.shape[0]),
+        "vertices": int(v.shape[0]),
+        "boundary_loops": len(topo.loops),
+        "longest_loop_mm": topo.longest_loop_mm,
+        "non_manifold_edges": topo.non_manifold_edges,
+        "non_manifold_vertices": topo.non_manifold_vertices,
+        "isolated_vertices": topo.isolated_vertices,
+        "degenerate_faces": degenerate.degenerate_faces,
+        "components": parts.components,
+        "self_intersecting_pairs": crossing.count,
+        "bbox_mm": None if extents is None else [float(e) for e in extents],
+        "orientation_consistent": winding.inconsistent_edges == 0,
+        "inconsistent_edges": winding.inconsistent_edges,
+        "watertight": closure.watertight,
+        "euler_characteristic": topo.euler_characteristic,
+        "epsilon_area_mm2": EPSILON_AREA_MM2,
+        "samples": {"self_intersections": list(crossing.samples),
+                    "non_manifold_edges": [list(e) for e in topo.non_manifold_edge_samples],
+                    "non_manifold_vertices": list(topo.non_manifold_vertex_samples)},
+        "max_pairs": max_pairs,
+    }  # fmt: skip
+    return report, None
+
+
+def integrity_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
+    """The ``scan.integrity.v1`` handler (FN-SCN-05): the integrity report of ``scan_mm``."""
+
+    def handle(payload: Mapping[str, Any]) -> OpResult:
+        params = payload.get("params", {})
+        max_pairs = params.get("max_pairs")
+        if max_pairs is None:
+            return _result(image_digest, OpStatus.REJECTED, reason="PARAM_NOT_SET",
+                           op_type="scan.integrity")  # fmt: skip
+        if isinstance(max_pairs, bool) or not isinstance(max_pairs, int) or max_pairs < 1:
+            return _result(image_digest, OpStatus.REJECTED, reason="PARAM_INVALID",
+                           op_type="scan.integrity")  # fmt: skip
+        (sha,) = payload["inputs"]
+        mesh = decode_mesh(payload[INPUT_BLOBS][sha])
+        report, reason = integrity_report(mesh, max_pairs)
+        report["source_sha256"] = sha
+        if reason is not None:
+            return _result(image_digest, OpStatus.REJECTED, reason=reason, report=report,
+                           op_type="scan.integrity")  # fmt: skip
+        return _result(image_digest, OpStatus.OK, report=report, op_type="scan.integrity")
 
     return handle
