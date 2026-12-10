@@ -182,6 +182,7 @@ def test_registry_rejects_duplicates_and_bad_specs() -> None:
 
 def test_shipped_registry_is_immutable_and_holds_the_landed_ops() -> None:
     assert [(s.type, s.version) for s in REGISTRY] == [
+        ("cleanup.decimate", 1),
         ("cleanup.fill_holes", 1),
         ("cleanup.remove_faces", 1),
         ("positive.close_base", 1),

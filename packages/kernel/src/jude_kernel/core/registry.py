@@ -96,6 +96,7 @@ class Registry:
 # stay so that saved designs replay (registry_snapshot.json). The op modules import OpSpec from
 # this module, so they are imported here, after OpSpec and Registry exist.
 from jude_kernel.k03_frames.units import UNITS_TO_MM_V1  # noqa: E402
+from jude_kernel.ops.cleanup_decimate import CLEANUP_DECIMATE_V1  # noqa: E402
 from jude_kernel.ops.cleanup_fill_holes import CLEANUP_FILL_HOLES_V1  # noqa: E402
 from jude_kernel.ops.cleanup_remove_faces import CLEANUP_REMOVE_FACES_V1  # noqa: E402
 from jude_kernel.ops.positive_close_base import POSITIVE_CLOSE_BASE_V1  # noqa: E402
@@ -108,5 +109,6 @@ REGISTRY = Registry(
         POSITIVE_CLOSE_BASE_V1,
         CLEANUP_REMOVE_FACES_V1,
         CLEANUP_FILL_HOLES_V1,
+        CLEANUP_DECIMATE_V1,
     )
 )
