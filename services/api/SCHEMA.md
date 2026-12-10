@@ -36,6 +36,16 @@ These tables have no column specification yet, so the owning task's migration cr
 - `clinical.cohort` (conditional)
 - `ops.backup_record`, `ops.blob_verification`
 
+### Supersession (`0022_supersession`, TSK-ANA-05-J)
+
+An upstream change supersedes everything built on it, in the same transaction (FN-ANA-05, SAF-08). The upstream change is a cleanup change that regenerates scan_prepared, a landmark change, or a frame recomputation.
+- **Columns** on `geometry.landmark_set`, `geometry.frame` and `geometry.measurement_set`:
+  - `superseded_at`: when;
+  - `superseded_by` (jsonb): the upstream change, `{type, id}`;
+  - `superseded_reason`: `cleanup_changed`, `landmark_changed` or `frame_recomputed`.
+- **Rules:** the three are set together (CHECK). Once set they are final: a trigger refuses any later change with `ILLEGAL_STATE`.
+- **Design versions** use their status `superseded` (0007). Approvals keep their record; their versions are no longer exportable.
+
 ### Scan size check (`0021_scan_size_check`, TSK-SCN-08-J)
 
 When the scan exists in mm, its completion also queues `scan.size_check.v1` (FN-SCN-08), a second barrier against unit errors. The outcome lands on `geometry.scan`:
