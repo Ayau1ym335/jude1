@@ -591,6 +591,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/size-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Size Check */
+        get: operations["get_size_check"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/unit": {
         parameters: {
             query?: never;
@@ -1624,6 +1641,39 @@ export interface components {
              * @enum {string}
              */
             role: "technician" | "clinic_admin";
+        };
+        /** SizeCheckView */
+        SizeCheckView: {
+            /** Case Id */
+            case_id: string;
+            /** Config Version */
+            config_version: number | null;
+            /**
+             * Extents Mm
+             * @description Bounding-box extents, largest first
+             */
+            extents_mm: number[] | null;
+            /** Job Id */
+            job_id: string | null;
+            /** @description The configured range, sorted the same way */
+            range_mm: components["schemas"]["SizeRange"] | null;
+            /** Reason Code */
+            reason_code: string | null;
+            /** Scan Id */
+            scan_id: string;
+            /**
+             * State
+             * @description outside: a warning shown with range_mm; not_configured: a notice; neither blocks
+             * @enum {string}
+             */
+            state: "none" | "pending" | "within" | "outside" | "not_configured" | "failed";
+        };
+        /** SizeRange */
+        SizeRange: {
+            /** Max */
+            max: number[];
+            /** Min */
+            min: number[];
         };
         /** Statement */
         Statement: {
@@ -3952,6 +4002,46 @@ export interface operations {
             };
             /** @description IDEMPOTENCY_KEY_REQUIRED */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_size_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeCheckView"];
+                };
+            };
+            /** @description No such scan */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

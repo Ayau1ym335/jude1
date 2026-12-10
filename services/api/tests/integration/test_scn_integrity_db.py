@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 import psycopg
 import pytest
 
-from jude_api.domain.scn import integrity, parse, units
+from jude_api.domain.scn import integrity, parse, size_check, units
 from jude_api.main import create_app
 from jude_api.platform import blb, completion, config_safety, deps
 from jude_platform.blobs import FilesystemBlobStore
@@ -98,6 +98,7 @@ def work(url: str, store: Any) -> tuple[str, str]:
         **parse.completion_handlers(),
         **units.completion_handlers(),
         **integrity.completion_handlers(),
+        **size_check.completion_handlers(),
     }
     with role_conn(url) as c:
         done = completion.complete_one(c, handlers, lambda: datetime.now(UTC))
@@ -130,6 +131,21 @@ def mm_scan(url: str, store: Any) -> str:
     return scan_id
 
 
+def drain(url: str, store: Any, jobs: int = 2) -> None:
+    """Run the jobs the mm completion queued (integrity report and size check, in either order:
+    they share their creation time)."""
+    for _ in range(jobs):
+        work(url, store)
+
+
+def completion_of(url: str, job_id: str) -> tuple[str, str | None]:
+    with psycopg.connect(url) as c:
+        row = c.execute("SELECT status, completion FROM ops.job WHERE id = %s",
+                        (job_id,)).fetchone()  # fmt: skip
+    assert row is not None
+    return str(row[0]), row[1]
+
+
 def view(url: str, store: Any, scan_id: str) -> dict[str, Any]:
     r = api(url, store, "clinic_admin").get(f"/api/v1/scans/{scan_id}/integrity-report")
     assert r.status_code == 200, r.text
@@ -149,7 +165,8 @@ def test_the_mm_scan_is_measured_and_the_report_recorded(url: str, store: Any) -
     scan_id = mm_scan(url, store)
     pending = view(url, store, scan_id)
     assert (pending["state"], pending["report"]) == ("pending", None) and pending["job_id"]
-    assert work(url, store) == ("succeeded", "applied")  # scan.integrity.v1
+    drain(url, store)
+    assert completion_of(url, pending["job_id"]) == ("succeeded", "applied")
     done = view(url, store, scan_id)
     assert done["state"] == "reported" and done["reason_code"] is None
     rep = done["report"]
@@ -170,8 +187,9 @@ def test_without_a_budget_the_report_fails_and_says_why(
 ) -> None:
     monkeypatch.delenv("JUDE_SELF_INTERSECTION_MAX_PAIRS")
     scan_id = mm_scan(url, store)
-    assert work(url, store) == ("failed", "applied")
+    drain(url, store)
     v = view(url, store, scan_id)
+    assert completion_of(url, v["job_id"]) == ("failed", "applied")
     assert (v["state"], v["reason_code"], v["report"]) == ("failed", "PARAM_NOT_SET", None)
     assert events(url) == [{"outcome": "failed", "reason_code": "PARAM_NOT_SET"}]
 
@@ -181,7 +199,7 @@ def test_over_the_budget_is_never_reported_as_zero(
 ) -> None:
     monkeypatch.setenv("JUDE_SELF_INTERSECTION_MAX_PAIRS", "1")
     scan_id = mm_scan(url, store)
-    assert work(url, store) == ("failed", "applied")
+    drain(url, store)
     v = view(url, store, scan_id)
     assert (v["state"], v["reason_code"]) == ("failed", "SELF_INTERSECTION_TIMEOUT")
     assert events(url)[0] == {"outcome": "failed", "reason_code": "SELF_INTERSECTION_TIMEOUT"}
@@ -197,9 +215,9 @@ def test_only_the_current_job_applies(url: str, store: Any) -> None:
         newer = integrity.enqueue_integrity(c, scan_id=scan_id, case_id=CASE,
                                             mm_sha=row[0].strip(), requested_by=TECH)  # fmt: skip
     assert newer != row[1]
-    assert work(url, store) == ("succeeded", "superseded_result")  # the first one
-    assert view(url, store, scan_id)["state"] == "pending" and events(url) == []
-    assert work(url, store) == ("succeeded", "applied")
+    drain(url, store, jobs=3)  # the first report, the size check, the newer report
+    assert completion_of(url, str(row[1])) == ("succeeded", "superseded_result")
+    assert completion_of(url, str(newer)) == ("succeeded", "applied")
     assert view(url, store, scan_id)["state"] == "reported" and len(events(url)) == 1
 
 

@@ -22,6 +22,10 @@ uploaded bytes the parent loaded and re-hashed (FN-BLB-01):
 FN-KVL-01..06 counts, a self-intersection work budget ``max_pairs`` that is never defaulted, and
 SELF_INTERSECTION_TIMEOUT (never 0) when the budget is exceeded.
 
+``scan.size_check.v1`` (FN-SCN-08): the mm scan's sorted bounding-box extents against the
+configured plausible range (sorted too), bounds included; ``not_configured`` while the setting
+is NOT_SET. A warning or a notice, never a block.
+
 ``scan.to_mm.v1`` (FN-SCN-04 step 2; FN-KFR-01, ALG-30): the parsed mesh (F_file) scaled to mm by
 the registered op ``units.to_mm`` v1 with the technician's confirmed ``unit``, which is never
 defaulted (missing: PARAM_NOT_SET; unknown: PARAM_INVALID). Output ``scan_mm`` (jude-arr/1,
@@ -248,5 +252,54 @@ def integrity_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResu
             return _result(image_digest, OpStatus.REJECTED, reason=reason, report=report,
                            op_type="scan.integrity")  # fmt: skip
         return _result(image_digest, OpStatus.OK, report=report, op_type="scan.integrity")
+
+    return handle
+
+
+SCAN_SIZE_CHECK: Final = "scan.size_check.v1"
+
+
+def size_check(mesh: MeshArrays, plausible: Mapping[str, Any] | None) -> dict[str, Any]:
+    """FN-SCN-08: the mm scan's bounding-box extents against the configured plausible range.
+
+    No frame exists yet, so the extents are sorted, largest first (e1 >= e2 >= e3), and so are
+    the configured minima and maxima; each extent is compared with its pair, bounds included.
+    ``plausible`` None (NOT_SET) gives ``not_configured``: a notice, never a block.
+    """
+    from jude_kernel.k02_validate import closure_metrics
+
+    extents = closure_metrics(np.asarray(mesh.V), np.asarray(mesh.F)).extents_mm
+    sorted_extents = sorted((float(e) for e in extents or (0.0, 0.0, 0.0)), reverse=True)
+    if plausible is None:
+        return {"outcome": "not_configured", "extents_mm": sorted_extents}
+    lo = sorted((float(x) for x in plausible["min"]), reverse=True)
+    hi = sorted((float(x) for x in plausible["max"]), reverse=True)
+    within = all(lo[k] <= sorted_extents[k] <= hi[k] for k in range(3))
+    return {"outcome": "within" if within else "outside", "extents_mm": sorted_extents,
+            "range_mm": {"min": lo, "max": hi}}  # fmt: skip
+
+
+def _valid_range(value: Any) -> bool:
+    def triple(x: Any) -> bool:
+        return (isinstance(x, list) and len(x) == 3
+                and all(isinstance(v, int | float) and not isinstance(v, bool) and v >= 0
+                        for v in x))  # fmt: skip
+
+    return isinstance(value, Mapping) and triple(value.get("min")) and triple(value.get("max"))
+
+
+def size_check_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
+    """The ``scan.size_check.v1`` handler (FN-SCN-08)."""
+
+    def handle(payload: Mapping[str, Any]) -> OpResult:
+        params = payload.get("params", {})
+        plausible = params.get("plausible_bbox_mm")  # absent: the setting is NOT_SET
+        if plausible is not None and not _valid_range(plausible):
+            return _result(image_digest, OpStatus.REJECTED, reason="PARAM_INVALID",
+                           op_type="scan.size_check")  # fmt: skip
+        (sha,) = payload["inputs"]
+        report = size_check(decode_mesh(payload[INPUT_BLOBS][sha]), plausible)
+        report |= {"source_sha256": sha, "config_version": params.get("config_version")}
+        return _result(image_digest, OpStatus.OK, report=report, op_type="scan.size_check")
 
     return handle

@@ -42,6 +42,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from jude_api.domain.scn.confirm import ensure_case_confirmed
 from jude_api.domain.scn.integrity import enqueue_integrity
+from jude_api.domain.scn.size_check import enqueue_size_check
 from jude_api.platform import aud
 from jude_api.platform.authz import ActionCheck, ensure_case_writable
 from jude_api.platform.completion import FinishedJob
@@ -212,6 +213,13 @@ class ToMmCompletion:
             mm_sha=blob["sha256"],
             requested_by=job.requested_by,
         )  # FN-SCN-04 step 3: FN-SCN-05
+        enqueue_size_check(  # FN-SCN-04 step 3: FN-SCN-08
+            conn,
+            scan_id=scan_id,
+            case_id=case_id,
+            mm_sha=blob["sha256"],
+            requested_by=job.requested_by,
+        )
         return event({"outcome": "confirmed", "factor": report.get("factor"),
                       "op_type": report.get("op_type"), "op_version": report.get("op_version"),
                       "mm_sha": blob["sha256"]})  # fmt: skip
