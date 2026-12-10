@@ -82,6 +82,9 @@ services:
       # Display LOD face budget (PM-10, FN-UIX-02): development value only. It is TBD until
       # BM-04 and the clinic's client inventory (EXT-02, EXT-03); every deployment sets its own.
       JUDE_DISPLAY_LOD_FACES: "100000"
+      # Self-intersection work budget of the integrity report (FN-SCN-05, FN-KVL-05): development
+      # value only (OD-03 time budgets, set from BM-02/BM-05 for the pilot); no default in code.
+      JUDE_SELF_INTERSECTION_MAX_PAIRS: "5000000"
       # FN-CFG-07: the dev stack is a test environment (walking-skeleton routes, XC-WSK-01)
       JUDE_ENVIRONMENT: test
     depends_on:

@@ -1515,6 +1515,75 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IntegrityView": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "FN-SCN-05 metrics and kernel version",
+            "title": "Report"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "state": {
+            "description": "none: the scan is not in mm yet; failed: see reason_code (never zeros)",
+            "enum": [
+              "none",
+              "pending",
+              "reported",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "case_id",
+          "state",
+          "job_id",
+          "report",
+          "reason_code"
+        ],
+        "title": "IntegrityView",
+        "type": "object"
+      },
       "JobResultSummary": {
         "description": "Summary of the job-result/1 envelope: the kernel report, never the geometry itself.",
         "properties": {
@@ -5582,6 +5651,56 @@
           }
         },
         "summary": "Post Confirm Unit"
+      }
+    },
+    "/api/v1/scans/{scan_id}/integrity-report": {
+      "get": {
+        "operationId": "get_integrity_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrityView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Integrity Report"
       }
     },
     "/api/v1/scans/{scan_id}/metadata": {

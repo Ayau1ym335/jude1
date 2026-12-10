@@ -184,6 +184,12 @@
       ],
       "reserved": false
     },
+    "design.superseded": {
+      "sources": [
+        "FN-ANA-05"
+      ],
+      "reserved": false
+    },
     "design.version_saved": {
       "sources": [
         "FN-DES-04"
@@ -227,9 +233,27 @@
       ],
       "reserved": false
     },
+    "frame.superseded": {
+      "sources": [
+        "FN-ANA-05"
+      ],
+      "reserved": false
+    },
+    "landmark.superseded": {
+      "sources": [
+        "FN-ANA-05"
+      ],
+      "reserved": false
+    },
     "measurement.computed": {
       "sources": [
         "FN-MEA-01"
+      ],
+      "reserved": false
+    },
+    "measurement.superseded": {
+      "sources": [
+        "FN-ANA-05"
       ],
       "reserved": false
     },
@@ -271,6 +295,12 @@
       ],
       "reserved": false
     },
+    "scan.integrity_reported": {
+      "sources": [
+        "FN-SCN-05"
+      ],
+      "reserved": false
+    },
     "scan.metadata_changed": {
       "sources": [
         "FN-SCN-09"
@@ -292,6 +322,12 @@
     "scan.secondary_use_changed": {
       "sources": [
         "FN-CAS-05"
+      ],
+      "reserved": false
+    },
+    "scan.size_checked": {
+      "sources": [
+        "FN-SCN-08"
       ],
       "reserved": false
     },

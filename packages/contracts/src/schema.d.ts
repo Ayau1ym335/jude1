@@ -504,6 +504,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/integrity-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Integrity Report */
+        get: operations["get_integrity_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/metadata": {
         parameters: {
             query?: never;
@@ -1227,6 +1244,30 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /** IntegrityView */
+        IntegrityView: {
+            /** Case Id */
+            case_id: string;
+            /** Job Id */
+            job_id: string | null;
+            /** Reason Code */
+            reason_code: string | null;
+            /**
+             * Report
+             * @description FN-SCN-05 metrics and kernel version
+             */
+            report: {
+                [key: string]: unknown;
+            } | null;
+            /** Scan Id */
+            scan_id: string;
+            /**
+             * State
+             * @description none: the scan is not in mm yet; failed: see reason_code (never zeros)
+             * @enum {string}
+             */
+            state: "none" | "pending" | "reported" | "failed";
         };
         /**
          * JobResultSummary
@@ -3520,6 +3561,46 @@ export interface operations {
             };
             /** @description IDEMPOTENCY_KEY_REQUIRED */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_integrity_report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityView"];
+                };
+            };
+            /** @description No such scan */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
