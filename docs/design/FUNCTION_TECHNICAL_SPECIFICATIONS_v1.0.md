@@ -1971,12 +1971,12 @@ Module baseline (applies to every function below where a field says "module base
 | Technical Purpose | Report scan integrity metrics before landmarks or measurements are possible. Runs kernel validation on scan_mm. |
 | Input Data | scan_mm artifact, ε_area · Preconditions: Unit confirmed. |
 | Input Data Structures | Job payload · module baseline DS |
-| Processing Algorithm | 1. Run FN-KVL-01 (edges, boundary loops, longest perimeter mm, non-manifold edges/vertices), FN-KVL-02 (degenerate faces), FN-KVL-03 (components), FN-KVL-04 (orientation consistency), FN-KVL-05 (self-intersecting pairs), FN-KVL-06 (bbox, watertight flag).<br>2. Store integrity_report {metrics, kernel_version, ε_area}.<br>3. Trigger FN-SCN-06. |
+| Processing Algorithm | 1. Run FN-KVL-01 (edges, boundary loops, longest perimeter mm, non-manifold edges/vertices), FN-KVL-02 (degenerate faces), FN-KVL-03 (components), FN-KVL-04 (orientation consistency), FN-KVL-05 (self-intersecting pairs), FN-KVL-06 (bbox, watertight flag).<br>2. Store integrity_report {metrics, kernel_version, ε_area}; emit scan.integrity_reported {outcome: reported, the counts of the Output Data Structure, kernel_version} (amended 2026-12-10, product-owner sign-off, XC-FND-10).<br>3. Trigger FN-SCN-06. |
 | Mathematical Model | No geometric or numerical model: deterministic state, validation and persistence logic as stated in Processing Algorithm. |
 | Geometry Operations | No own geometry computation; invokes kernel functions FN-KVL-01, FN-KVL-02, FN-KVL-03, FN-KVL-04, FN-KVL-05, FN-KVL-06 through IF-02/IF-03. |
 | Output Data | Integrity report. |
 | Output Data Structures | JSON {triangles, vertices, boundary_loops, longest_loop_mm, non_manifold_edges, non_manifold_vertices, degenerate_faces, components, self_intersecting_pairs, bbox_mm[3], orientation_consistent} · module baseline DS |
-| Error Handling | Kernel failure → job failed; scan stays at 'unit_confirmed' with error shown.<br>Policy EH-JOB (TECHNICAL_DESIGN §5.1). |
+| Error Handling | Kernel failure → job failed; scan stays at 'unit_confirmed' with error shown; scan.integrity_reported {outcome: failed, reason_code} is emitted (e.g. SELF_INTERSECTION_TIMEOUT, never reported as 0) (amended 2026-12-10, product-owner sign-off, XC-FND-10).<br>Policy EH-JOB (TECHNICAL_DESIGN §5.1). |
 | Performance Requirements | Module baseline (no geometric computation; request/transaction latency per PM table) |
 | Dependencies | Functions: FN-KVL-01; FN-KVL-02; FN-KVL-03; FN-KVL-04; FN-KVL-05; FN-KVL-06; FN-SCN-04 |
 | External Libraries | module baseline |
@@ -2058,7 +2058,7 @@ Module baseline (applies to every function below where a field says "module base
 | Technical Purpose | Second barrier against unit errors. Compares bbox (mm) with configured plausible range. |
 | Input Data | bbox_mm, plausible_bbox_mm {min[3], max[3]} · Preconditions: Unit confirmed. |
 | Input Data Structures | Internal · module baseline DS |
-| Processing Algorithm | 1. Sort bbox extents descending e₁ ≥ e₂ ≥ e₃ (no frame exists yet); compare against sorted min/max.<br>2. Outside → warning shown with configured range; NOT_SET → 'check not configured' notice (not a block). |
+| Processing Algorithm | 1. Sort bbox extents descending e₁ ≥ e₂ ≥ e₃ (no frame exists yet); compare against sorted min/max.<br>2. Outside → warning shown with configured range; NOT_SET → 'check not configured' notice (not a block).<br>3. Emit scan.size_checked {outcome: within | outside | not_configured, the sorted extents, the configured range when set} (amended 2026-12-10, product-owner sign-off, XC-FND-10). |
 | Mathematical Model | warn ⇔ ∃i: eᵢ < minᵢ ∨ eᵢ > maxᵢ (sorted extents). |
 | Geometry Operations | None (no geometry is computed or modified by this function). |
 | Output Data | Warning flag. |
@@ -4790,11 +4790,11 @@ Module baseline (applies to every function below where a field says "module base
 | Function ID | FN-ANA-05 |
 | Function Name | Propagate supersession |
 | Related Requirement IDs | SAF-08; FR-046 |
-| Architecture Component | C3/M06, C1/W03 · Domain Layer · Worker OS process (job-scoped); DB writes via completion handler transaction in C3 |
+| Architecture Component | C3/M06, C1/W03 · Domain Layer · API request transaction (C3): runs in the same transaction as the upstream change (amended 2026-12-10, product-owner sign-off, XC-FND-10) |
 | Technical Purpose | Prevent approval of results built on outdated anatomy (SAF-08, FR-046). Marks dependants superseded in the same transaction as the upstream change. |
 | Input Data | Changed object · Preconditions: Upstream change: cleanup change, landmark change, frame recomputation. |
 | Input Data Structures | Internal · module baseline DS |
-| Processing Algorithm | 1. Dependency graph: scan_prepared → landmark sets → frames → measurement sets, designs → design versions → approvals.<br>2. Mark every downstream object superseded=true (approvals keep their record but their versions become non-exportable).<br>3. Emit *.superseded events. |
+| Processing Algorithm | 1. Dependency graph: scan_prepared → landmark sets → frames → measurement sets, designs → design versions → approvals.<br>2. Mark every downstream object superseded=true (approvals keep their record but their versions become non-exportable).<br>3. Emit one event per superseded object: landmark.superseded, frame.superseded, measurement.superseded, design.superseded (a design version), each {object id, superseded_by: the upstream change (type, id), reason} (amended 2026-12-10, product-owner sign-off, XC-FND-10). |
 | Mathematical Model | No geometric or numerical model: deterministic state, validation and persistence logic as stated in Processing Algorithm. |
 | Geometry Operations | None (no geometry is computed or modified by this function). |
 | Output Data | Supersession flags. |
