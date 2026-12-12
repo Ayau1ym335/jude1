@@ -1,7 +1,9 @@
 "use client";
 
 // FN-CAS-06 prescription panel (TSK-CAS-06-U; FR-164, DATA-10). Lists the case's prescription
-// files (name, label, type, size; newest first) and attaches a new one. Approval needs at least
+// files (name, label, type, size; newest first) and attaches a new one. Each file can be viewed
+// or downloaded (FN-CAS-07, TSK-CAS-07-U): the server logs every access and serves it under the
+// pseudonymous case ID only. Approval needs at least
 // one (the server refuses it with PRESCRIPTION_MISSING), so the panel says when there is none.
 // Every visible string comes from the message resources or the API (NFR-05, VER-09).
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -16,6 +18,7 @@ import {
   LABEL_MAX,
   MAX_BYTES,
   attachPrescription,
+  fileHref,
   listPrescriptions,
   type Prescription,
   type Prescriptions,
@@ -100,6 +103,13 @@ export function PrescriptionPanel({ client, caseId }: { client: JudeClient; case
               <span>
                 {" "}
                 · {t(TYPE_LABEL[p.mime])} · {p.size_bytes} {t("cas.rx.bytes")}
+              </span>
+              <span>
+                {" "}
+                <a href={fileHref(p.id, "inline")} target="_blank" rel="noopener noreferrer">
+                  {t("cas.rx.view")}
+                </a>{" "}
+                <a href={fileHref(p.id, "attachment")}>{t("cas.rx.download")}</a>
               </span>
             </li>
           ))}
