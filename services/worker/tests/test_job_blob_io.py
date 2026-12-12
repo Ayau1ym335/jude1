@@ -199,7 +199,7 @@ def test_lod_is_never_kernel_input_again() -> None:  # INV-10
 def test_registry_and_inline_executor_run_it() -> None:
     handlers = make_handlers(DIGEST)
     assert list(handlers) == [DISPLAY_LOD, "scan.parse.v1", "scan.to_mm.v1", "scan.integrity.v1",
-                              "uix.select.v1"]  # fmt: skip
+                              "scan.size_check.v1", "uix.select.v1"]  # fmt: skip
     out = InlineExecutor().run(handlers[DISPLAY_LOD],
                                job(DictStore(), sphere(3), {"target_faces": 400}), "cid",
                                lambda: True)  # fmt: skip
