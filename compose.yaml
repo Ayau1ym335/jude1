@@ -85,6 +85,12 @@ services:
       # Self-intersection work budget of the integrity report (FN-SCN-05, FN-KVL-05): development
       # value only (OD-03 time budgets, set from BM-02/BM-05 for the pilot); no default in code.
       JUDE_SELF_INTERSECTION_MAX_PAIRS: "5000000"
+      # Upload cap S and face cap N (NFR-03, FN-SCN-01/02): provisional values chosen by
+      # engineering on 2026-12-10 for development and test only; the pilot values are OD-03's
+      # (engineering lead + clinic IT from BM-02/BM-05, M6). Code has no default for either.
+      # S = 256 MiB fits a 1M-face ASCII STL (~250 B/face; binary STL ~50 MB).
+      JUDE_UPLOAD_MAX_BYTES: "268435456"
+      JUDE_MAX_FACES: "1000000"
       # FN-CFG-07: the dev stack is a test environment (walking-skeleton routes, XC-WSK-01)
       JUDE_ENVIRONMENT: test
     depends_on:
