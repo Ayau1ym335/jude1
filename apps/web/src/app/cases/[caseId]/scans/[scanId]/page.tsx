@@ -1,12 +1,14 @@
 "use client";
 
 // A scan of the case: confirm that it belongs to the case (FN-SCN-03, TSK-SCN-03-U), then
-// its length unit (FN-SCN-04, TSK-SCN-04-U) and its acquisition metadata (FN-SCN-09, TSK-SCN-09-U).
+// its length unit (FN-SCN-04, TSK-SCN-04-U), its acquisition metadata (FN-SCN-09, TSK-SCN-09-U)
+// and its secondary-use permission (FN-CAS-05, TSK-CAS-05-U).
 import { useMemo } from "react";
 import { useParams } from "next/navigation";
 
 import { createJudeClient } from "@jude/contracts";
 
+import { SecondaryUsePanel } from "../../../../../features/cas/SecondaryUsePanel";
 import { CaseConfirmationPanel } from "../../../../../features/scn/CaseConfirmationPanel";
 import { MetadataPanel } from "../../../../../features/scn/MetadataPanel";
 import { UnitPanel } from "../../../../../features/scn/UnitPanel";
@@ -19,6 +21,7 @@ export default function ScanPage() {
       <CaseConfirmationPanel client={client} scanId={scanId} />
       <UnitPanel client={client} scanId={scanId} />
       <MetadataPanel client={client} scanId={scanId} />
+      <SecondaryUsePanel client={client} scanId={scanId} />
     </main>
   );
 }
