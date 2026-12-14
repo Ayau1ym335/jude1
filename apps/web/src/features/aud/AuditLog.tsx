@@ -3,7 +3,8 @@
 // FN-AUD-04 audit log view (TSK-AUD-04-U; FR-122, NFR-08). The clinic admin inspects who did
 // what: events newest first, filtered by case, user, event type and a range of days in the
 // clinic's time zone, with the total that match. Values are the server's and are shown as
-// stored (times in the clinic's zone, summaries as recorded); nothing is interpreted here.
+// stored (times in the clinic's zone, summaries as recorded); nothing is interpreted here. The
+// same filter downloads as CSV (FN-AUD-05, TSK-AUD-05-U).
 import { useEffect, useState, type FormEvent } from "react";
 
 import type { JudeClient } from "@jude/contracts";
@@ -26,6 +27,7 @@ import {
   type AuditPage,
   type AuditRow,
 } from "./log";
+import { ExportCsv } from "./ExportCsv";
 import { dayEndUtc, dayStartUtc } from "./range";
 
 type Draft = { caseId: string; userId: string; type: string; from: string; to: string };
@@ -146,6 +148,12 @@ function AuditLogView({ client }: { client: JudeClient }) {
           <p role="status" data-total={page_.total}>
             {t("aud.log.total")} {page_.total}
           </p>
+          <ExportCsv
+            key={JSON.stringify(filter)}
+            client={client}
+            filter={filter}
+            total={page_.total}
+          />
           {page_.items.length > 0 && (
             <table>
               <thead>
