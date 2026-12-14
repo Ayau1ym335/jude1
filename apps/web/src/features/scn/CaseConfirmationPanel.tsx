@@ -12,6 +12,7 @@ import { t } from "../../i18n";
 import { newIdempotencyKey } from "../cas/createCase";
 import { DisplaySettingsNotice, DisplaySettingsProvider, Time } from "../uix/displaySettings";
 import { GateList } from "../uix/GateList";
+import { originalHref } from "./original";
 import {
   confirmCase,
   fetchConfirmation,
@@ -65,6 +66,10 @@ export function CaseConfirmationPanel({ client, scanId }: { client: JudeClient; 
             <Time at={c.uploaded_at} />
           </dd>
         </dl>
+        <p>
+          <a href={originalHref(c.scan_id)}>{t("scn.original.download")}</a>{" "}
+          <span>{t("scn.original.hint")}</span>
+        </p>
         {c.case_confirmed ? (
           <p role="status" data-confirmed="true">
             {t("scn.confirm.confirmed")}{" "}
