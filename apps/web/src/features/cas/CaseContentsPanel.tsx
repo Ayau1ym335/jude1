@@ -2,8 +2,9 @@
 
 // FN-CAS-02 case contents (TSK-CAS-02-U). The case header (status, consent-reference status,
 // the real-data gate of the active configuration) and every object linked to the case, each with
-// its type, version, creator and time (FS: four fields per row). Values come from the server;
-// nothing is derived here.
+// its type, version, creator and time (FS: four fields per row). A scan also shows the SHA-256
+// of its original file (FN-SCN-12), so a download can be checked against it, and links to its
+// page. Values come from the server; nothing is derived here.
 import { useEffect, useState } from "react";
 
 import type { JudeClient } from "@jude/contracts";
@@ -79,17 +80,29 @@ export function CaseContentsPanel({ client, caseId }: { client: JudeClient; case
                 <th scope="col">{t("cas.contents.version")}</th>
                 <th scope="col">{t("cas.contents.creator")}</th>
                 <th scope="col">{t("cas.contents.time")}</th>
+                <th scope="col">{t("cas.contents.sha256")}</th>
               </tr>
             </thead>
             <tbody>
               {objects.map((o) => (
                 <tr key={`${o.type}-${o.id}`} data-object={o.id} data-type={o.type}>
-                  <td>{t(TYPE_LABEL[o.type])}</td>
+                  <td>
+                    {o.type === "scan" ? (
+                      <a
+                        href={`/cases/${encodeURIComponent(header.case_id)}/scans/${encodeURIComponent(o.id)}`}
+                      >
+                        {t(TYPE_LABEL[o.type])}
+                      </a>
+                    ) : (
+                      t(TYPE_LABEL[o.type])
+                    )}
+                  </td>
                   <td>{o.version}</td>
                   <td>{o.created_by_name ?? o.created_by}</td>
                   <td>
                     <Time at={o.created_at} />
                   </td>
+                  <td>{o.sha256 !== null && <code data-sha256>{o.sha256}</code>}</td>
                 </tr>
               ))}
             </tbody>

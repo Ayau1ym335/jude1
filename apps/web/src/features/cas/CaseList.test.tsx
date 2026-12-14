@@ -156,8 +156,8 @@ describe("case contents", () => {
     expect(rows).toHaveLength(objects.length);
     for (const [i, row] of rows.entries()) {
       const cells = within(row).getAllByRole("cell");
-      expect(cells).toHaveLength(4);
-      expect(cells.every((c) => c.textContent !== "")).toBe(true);
+      expect(cells).toHaveLength(5); // the four FS fields, then the original's SHA-256
+      expect(cells.slice(0, 4).every((c) => c.textContent !== "")).toBe(true);
       expect(row.getAttribute("data-type")).toBe(objects[i]!.type);
     }
     const design = rows[5]!;
