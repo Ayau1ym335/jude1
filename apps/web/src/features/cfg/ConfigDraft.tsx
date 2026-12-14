@@ -99,6 +99,7 @@ export function ConfigDraft({ client }: { client: JudeClient }) {
   return (
     <section>
       <h1>{t("cfg.title")}</h1>
+      <a href="/config/versions">{t("cfg.versions.link")}</a>
       <p data-base={draft.base_version ?? ""}>
         {draft.base_version === null
           ? t("cfg.base.none")

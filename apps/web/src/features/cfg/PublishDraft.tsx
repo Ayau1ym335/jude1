@@ -126,6 +126,7 @@ export function PublishedVersion({ published }: { published: Published }) {
         {t("cfg.published.title")} {published.version}
       </h2>
       <p role="status">{t(pending ? "cfg.published.pending" : "cfg.published.active")}</p>
+      {pending && <a href="/config/versions">{t("cfg.versions.link")}</a>}
       <dl>
         <dt>{t("cfg.published.controlled")}</dt>
         <dd data-controlled={published.controlled}>
