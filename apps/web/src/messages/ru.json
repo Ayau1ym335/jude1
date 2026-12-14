@@ -138,5 +138,15 @@
   "cas.contents.type.approval": "Утверждение",
   "cas.contents.type.export": "Экспорт",
   "cas.rx.view": "Просмотреть",
-  "cas.rx.download": "Скачать"
+  "cas.rx.download": "Скачать",
+  "scn.confirm.title": "Принадлежность скана случаю",
+  "scn.confirm.fileName": "Загруженный файл",
+  "scn.confirm.uploadedAt": "Загружен",
+  "scn.confirm.question": "Проверьте идентификатор случая, ссылку клиники и файл. Этот скан относится к этому случаю?",
+  "scn.confirm.submit": "Подтвердить: скан относится к этому случаю",
+  "scn.confirm.submitting": "Подтверждение…",
+  "scn.confirm.confirmed": "Принадлежность подтверждена:",
+  "scn.confirm.notParsed": "Скан ещё не обработан. Подтверждение станет доступно после обработки файла.",
+  "scn.confirm.unavailable": "Сервер недоступен. Данные скана будут показаны после соединения с сервером.",
+  "scn.confirm.unavailableSubmit": "Сервер недоступен. Повторите попытку: повторное подтверждение ничего не изменит."
 }
