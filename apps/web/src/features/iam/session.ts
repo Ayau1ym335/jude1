@@ -10,7 +10,12 @@
 // - The password is passed straight to the request body and never stored or logged.
 // - Refusals come back as the DS-24 envelope. The UI shows the API's Russian message
 //   (`message_ru`, NFR-05) and never builds its own wording from the code.
-import type { ErrorResponse, JudeClient, components } from "@jude/contracts";
+import {
+  setCsrfTokenSource,
+  type ErrorResponse,
+  type JudeClient,
+  type components,
+} from "@jude/contracts";
 
 export type SessionUser = components["schemas"]["SessionUser"];
 
@@ -34,6 +39,13 @@ let memoryToken: string | null = null;
 export function csrfToken(): string | null {
   return memoryToken ?? storage()?.getItem(CSRF_KEY) ?? null;
 }
+
+/** Every API client sends this tab's token on state-changing requests (SEC-20). */
+export function registerCsrfTokenSource(): void {
+  setCsrfTokenSource(csrfToken);
+}
+
+registerCsrfTokenSource();
 
 export function rememberCsrfToken(token: string): void {
   memoryToken = token;
