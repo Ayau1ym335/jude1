@@ -35,21 +35,11 @@ type Props = {
   schema: Schema;
   value: unknown;
   changed: boolean;
-  /** Sections owned by another screen are shown, not edited here. */
-  readOnlyNote?: MessageKey;
   onSave: (value: unknown) => Promise<Answer<Draft>>;
   onReload: () => void;
 };
 
-export function SectionEditor({
-  name,
-  schema,
-  value,
-  changed,
-  readOnlyNote,
-  onSave,
-  onReload,
-}: Props) {
+export function SectionEditor({ name, schema, value, changed, onSave, onReload }: Props) {
   const typed = typedBranch(schema);
   const root = `/sections/${name}`;
   const [edit, setEdit] = useState<Edit | null>(null);
@@ -105,9 +95,7 @@ export function SectionEditor({
         {changed && <> · {t("cfg.state.changed")}</>}
       </p>
       {isSet && edit === null && <code>{JSON.stringify(value)}</code>}
-      {readOnlyNote !== undefined ? (
-        <p>{t(readOnlyNote)}</p>
-      ) : edit === null ? (
+      {edit === null ? (
         <div>
           <button type="button" onClick={open}>
             {t(isSet ? "cfg.edit" : "cfg.fill")}

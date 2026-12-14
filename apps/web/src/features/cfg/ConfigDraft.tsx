@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { JudeClient } from "@jude/contracts";
 
-import { t, type MessageKey } from "../../i18n";
+import { t } from "../../i18n";
 import { newIdempotencyKey } from "../cas/createCase";
 import { GateList } from "../uix/GateList";
 import {
@@ -24,13 +24,8 @@ import {
 } from "./config";
 import { PublishDraft, PublishedVersion } from "./PublishDraft";
 import { NOT_SET } from "./schemaForm";
+import { FLAG, RECORDS, RealDataPanel } from "./RealDataPanel";
 import { SectionEditor } from "./SectionEditor";
-
-// Enabling real patient data and naming its privacy records is the FN-CFG-08 screen.
-const ELSEWHERE: Record<string, MessageKey> = {
-  real_patient_data_enabled: "cfg.elsewhere.realData",
-  privacy_records: "cfg.elsewhere.realData",
-};
 
 type Loaded = { schema: DocumentSchema; draft: Draft | null };
 
@@ -115,18 +110,29 @@ export function ConfigDraft({ client }: { client: JudeClient }) {
         {t("cfg.notSetCount")} {notSet} / {names.length}
       </p>
       <p>{t("cfg.publishElsewhere")}</p>
-      {names.map((name) => (
-        <SectionEditor
-          key={name}
-          name={name}
-          schema={sections[name]!}
-          value={values[name]}
-          changed={draft.changed_sections.includes(name)}
-          readOnlyNote={ELSEWHERE[name]}
-          onSave={(value) => save(name, value)}
-          onReload={reload}
-        />
-      ))}
+      {names.map((name) =>
+        name === RECORDS ? null : name === FLAG ? (
+          // the gate and its records are one setting (FN-CFG-08)
+          <RealDataPanel
+            key={name}
+            client={client}
+            draft={draft}
+            changed={draft.changed_sections.some((n) => n === FLAG || n === RECORDS)}
+            onSaved={setDraft}
+            onReload={reload}
+          />
+        ) : (
+          <SectionEditor
+            key={name}
+            name={name}
+            schema={sections[name]!}
+            value={values[name]}
+            changed={draft.changed_sections.includes(name)}
+            onSave={(value) => save(name, value)}
+            onReload={reload}
+          />
+        ),
+      )}
       <PublishDraft
         client={client}
         draft={draft}

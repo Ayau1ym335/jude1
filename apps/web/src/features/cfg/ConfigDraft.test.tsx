@@ -137,14 +137,20 @@ describe("configuration draft", () => {
     expect(sent[0]!.key).not.toBe(sent[1]!.key);
   });
 
-  it("shows every section NOT_SET with nothing proposed; real-data sections are elsewhere", async () => {
+  it("shows every section NOT_SET with nothing proposed; the real-data gate is one panel", async () => {
     const { user } = setup([() => json(draft(1))]);
     await screen.findByText(`${t("cfg.notSetCount")} 19 / 19`);
-    for (const name of NAMES) expect(inSection(name).getByText(t("cfg.state.notSet"))).toBeTruthy();
-    for (const name of ["real_patient_data_enabled", "privacy_records"]) {
-      expect(inSection(name).getByText(t("cfg.elsewhere.realData"))).toBeTruthy();
-      expect(inSection(name).queryByRole("button")).toBeNull();
-    }
+    const generic = NAMES.filter(
+      (n) => n !== "real_patient_data_enabled" && n !== "privacy_records",
+    );
+    for (const name of generic)
+      expect(inSection(name).getByText(t("cfg.state.notSet"))).toBeTruthy();
+    expect(screen.queryByRole("region", { name: sectionLabel("privacy_records") })).toBeNull();
+    expect(
+      inSection("real_patient_data_enabled").getByText(
+        `${t("cfg.realData.inDraft")} ${t("cfg.realData.notSet")}`,
+      ),
+    ).toBeTruthy();
     await user.click(
       inSection("second_person_config_approval").getByRole("button", { name: t("cfg.fill") }),
     );
