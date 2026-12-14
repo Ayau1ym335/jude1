@@ -4,7 +4,8 @@
 // the real-data gate of the active configuration) and every object linked to the case, each with
 // its type, version, creator and time (FS: four fields per row). A scan also shows the SHA-256
 // of its original file (FN-SCN-12), so a download can be checked against it, and links to its
-// page. Values come from the server; nothing is derived here.
+// page. Values come from the server; nothing is derived here. An active case can be archived
+// from its header (FN-CAS-03, TSK-CAS-03-U); an archived one stays here, read-only.
 import { useEffect, useState } from "react";
 
 import type { JudeClient } from "@jude/contracts";
@@ -12,6 +13,7 @@ import type { JudeClient } from "@jude/contracts";
 import { t, type MessageKey } from "../../i18n";
 import { DisplaySettingsNotice, DisplaySettingsProvider, Time } from "../uix/displaySettings";
 import { GateList } from "../uix/GateList";
+import { ArchiveCase } from "./ArchiveCase";
 import { fetchContents, type CaseContents, type CaseObject, type Loaded } from "./cases";
 
 const TYPE_LABEL: Record<CaseObject["type"], MessageKey> = {
@@ -32,6 +34,7 @@ function gateState(value: CaseContents["case"]["real_patient_data_enabled"]): Me
 
 export function CaseContentsPanel({ client, caseId }: { client: JudeClient; caseId: string }) {
   const [contents, setContents] = useState<Loaded<CaseContents>>({ kind: "loading" });
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -41,7 +44,7 @@ export function CaseContentsPanel({ client, caseId }: { client: JudeClient; case
     return () => {
       live = false;
     };
-  }, [client, caseId]);
+  }, [client, caseId, reloads]);
 
   if (contents.kind === "loading") return null;
   if (contents.kind === "refused") return <GateList error={contents.error} caseId={caseId} />;
@@ -58,7 +61,15 @@ export function CaseContentsPanel({ client, caseId }: { client: JudeClient; case
           <dt>{t("cas.list.clinicRef")}</dt>
           <dd>{header.clinic_ref ?? ""}</dd>
           <dt>{t("cas.list.status")}</dt>
-          <dd>{t(header.status === "active" ? "cas.status.active" : "cas.status.archived")}</dd>
+          <dd data-status={header.status}>
+            {t(header.status === "active" ? "cas.status.active" : "cas.status.archived")}
+            {header.archived_at !== null && (
+              <>
+                {" "}
+                <Time at={header.archived_at} />
+              </>
+            )}
+          </dd>
           <dt>{t("cas.contents.consent")}</dt>
           <dd data-consent={header.consent_references}>
             {header.consent_references === 0
@@ -70,6 +81,15 @@ export function CaseContentsPanel({ client, caseId }: { client: JudeClient; case
             {t(gateState(header.real_patient_data_enabled))}
           </dd>
         </dl>
+        {header.status === "active" ? (
+          <ArchiveCase
+            client={client}
+            caseId={header.case_id}
+            onArchived={() => setReloads((n) => n + 1)}
+          />
+        ) : (
+          <p role="status">{t("cas.archive.readOnly")}</p>
+        )}
         {objects.length === 0 ? (
           <p role="status">{t("cas.contents.empty")}</p>
         ) : (
