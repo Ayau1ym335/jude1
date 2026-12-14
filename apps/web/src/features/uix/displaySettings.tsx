@@ -65,6 +65,11 @@ export function DisplaySettingsProvider({
   return <SettingsContext.Provider value={view}>{children}</SettingsContext.Provider>;
 }
 
+/** The settings of the enclosing provider, for a screen that needs the clinic's zone itself. */
+export function useSettingsView(): SettingsView {
+  return useContext(SettingsContext);
+}
+
 /** Why values are shown as placeholders, if they are (nothing when the settings are ready). */
 export function DisplaySettingsNotice() {
   const view = useContext(SettingsContext);
