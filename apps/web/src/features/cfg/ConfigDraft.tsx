@@ -3,7 +3,8 @@
 // FN-CFG-01 configuration draft (TSK-CFG-01-U; FR-140, DATA-02, DATA-07, FR-054, DATA-22,
 // NFR-09; INV-12, DEC-029). The technician enters the clinic's own values, one section at a
 // time. A new installation's draft has every section NOT_SET and the screen never proposes a
-// value. The draft takes effect only when it is published (FN-CFG-02, its own screen).
+// value. The draft takes effect only when it is published (FN-CFG-02, TSK-CFG-02-U, below the
+// sections).
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { JudeClient } from "@jude/contracts";
@@ -19,7 +20,9 @@ import {
   type Answer,
   type DocumentSchema,
   type Draft,
+  type Published,
 } from "./config";
+import { PublishDraft, PublishedVersion } from "./PublishDraft";
 import { NOT_SET } from "./schemaForm";
 import { SectionEditor } from "./SectionEditor";
 
@@ -34,6 +37,7 @@ type Loaded = { schema: DocumentSchema; draft: Draft | null };
 export function ConfigDraft({ client }: { client: JudeClient }) {
   const [loaded, setLoaded] = useState<Answer<Loaded> | null>(null);
   const keys = useRef(new Map<string, string>()); // one key per intended change, kept on retry
+  const [published, setPublished] = useState<Published | null>(null);
 
   const load = useCallback(async () => {
     const [schema, draft] = await Promise.all([fetchSchema(client), fetchDraft(client)]);
@@ -60,7 +64,20 @@ export function ConfigDraft({ client }: { client: JudeClient }) {
   const { schema, draft } = loaded.value;
   const setDraft = (next: Draft) => setLoaded({ kind: "ok", value: { schema, draft: next } });
 
-  if (draft === null) return <OpenDraft client={client} onOpened={setDraft} />;
+  if (draft === null) {
+    return (
+      <>
+        {published !== null && <PublishedVersion published={published} />}
+        <OpenDraft
+          client={client}
+          onOpened={(opened) => {
+            setPublished(null);
+            setDraft(opened);
+          }}
+        />
+      </>
+    );
+  }
 
   const sections = schema.properties.sections.properties;
   const values = (draft.document as { sections: Record<string, unknown> }).sections;
@@ -109,6 +126,15 @@ export function ConfigDraft({ client }: { client: JudeClient }) {
           onReload={reload}
         />
       ))}
+      <PublishDraft
+        client={client}
+        draft={draft}
+        onReload={reload}
+        onPublished={(result) => {
+          setPublished(result);
+          setLoaded({ kind: "ok", value: { schema, draft: null } }); // the draft is gone
+        }}
+      />
     </section>
   );
 }
