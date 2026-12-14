@@ -2599,6 +2599,128 @@
         "title": "SessionUser",
         "type": "object"
       },
+      "SizeCheckView": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "config_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Version"
+          },
+          "extents_mm": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bounding-box extents, largest first",
+            "title": "Extents Mm"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "range_mm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SizeRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The configured range, sorted the same way"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "state": {
+            "description": "outside: a warning shown with range_mm; not_configured: a notice; neither blocks",
+            "enum": [
+              "none",
+              "pending",
+              "within",
+              "outside",
+              "not_configured",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "case_id",
+          "state",
+          "job_id",
+          "extents_mm",
+          "range_mm",
+          "config_version",
+          "reason_code"
+        ],
+        "title": "SizeCheckView",
+        "type": "object"
+      },
+      "SizeRange": {
+        "additionalProperties": false,
+        "properties": {
+          "max": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Max",
+            "type": "array"
+          },
+          "min": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Min",
+            "type": "array"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "SizeRange",
+        "type": "object"
+      },
       "Statement": {
         "additionalProperties": false,
         "properties": {
@@ -6177,6 +6299,56 @@
           }
         },
         "summary": "Put Secondary Use"
+      }
+    },
+    "/api/v1/scans/{scan_id}/size-check": {
+      "get": {
+        "operationId": "get_size_check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SizeCheckView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Size Check"
       }
     },
     "/api/v1/scans/{scan_id}/unit": {

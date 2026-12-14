@@ -32,6 +32,8 @@ from jude_api.domain.scn.metadata import router as scan_metadata_router
 from jude_api.domain.scn.original import router as scan_original_router
 from jude_api.domain.scn.parse import completion_handlers as scan_completions
 from jude_api.domain.scn.routes import router as scans_router
+from jude_api.domain.scn.size_check import completion_handlers as size_completions
+from jude_api.domain.scn.size_check import router as scan_size_router
 from jude_api.domain.scn.units import completion_handlers as unit_completions
 from jude_api.domain.scn.units import router as scan_unit_router
 from jude_api.domain.uix.about import intended_use
@@ -129,6 +131,7 @@ def create_app(
     app.include_router(scan_original_router)
     app.include_router(scan_confirm_router)
     app.include_router(scan_integrity_router)
+    app.include_router(scan_size_router)
     app.include_router(scan_unit_router)
     app.include_router(secondary_use_router)
     app.include_router(scan_metadata_router)
@@ -162,6 +165,7 @@ def build() -> FastAPI:
     handlers.update(scan_completions())  # FN-SCN-02
     handlers.update(unit_completions())  # FN-SCN-04
     handlers.update(integrity_completions())  # FN-SCN-05
+    handlers.update(size_completions())  # FN-SCN-08
     if test_only:
         from jude_api.domain.wsk.routes import completion_handlers
 

@@ -36,6 +36,12 @@ These tables have no column specification yet, so the owning task's migration cr
 - `clinical.cohort` (conditional)
 - `ops.backup_record`, `ops.blob_verification`
 
+### Scan size check (`0021_scan_size_check`, TSK-SCN-08-J)
+
+When the scan exists in mm, its completion also queues `scan.size_check.v1` (FN-SCN-08), a second barrier against unit errors. The outcome lands on `geometry.scan`:
+- **`size_check_job_id`**: the job of the current check. A result from an older job is discarded.
+- **`size_check`** (jsonb): `outcome` (`within`, `outside` or `not_configured`), the extents sorted largest first, the configured range sorted the same way, and the configuration version. It is a warning or a notice, never a block. A failed job stores `failed` and its code.
+
 ### Scan integrity report (`0020_scan_integrity`, TSK-SCN-05-J)
 
 When the scan exists in mm, its completion queues `scan.integrity.v1` (FN-SCN-05). The outcome lands on `geometry.scan`:
