@@ -23,6 +23,14 @@ function refusal(error: unknown): ErrorResponse | null {
   return error && typeof error === "object" && "error" in error ? (error as ErrorResponse) : null;
 }
 
+/** FN-CAS-07: where the browser views (inline) or downloads (attachment) a prescription file.
+ *  The server checks the case scope, logs each access (prescription.read) before sending a
+ *  byte, and names the file J-xxxxxxxx_prescription_<n>.<ext>, never the uploaded name. */
+export function fileHref(id: string, disposition: "inline" | "attachment"): string {
+  const path = `/api/v1/prescriptions/${encodeURIComponent(id)}/file`;
+  return disposition === "inline" ? `${path}?disposition=inline` : path;
+}
+
 export async function listPrescriptions(
   client: JudeClient,
   caseId: string,

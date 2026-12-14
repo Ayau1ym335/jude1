@@ -136,5 +136,7 @@
   "cas.contents.type.measurement_set": "Набор измерений",
   "cas.contents.type.design_version": "Версия проекта",
   "cas.contents.type.approval": "Утверждение",
-  "cas.contents.type.export": "Экспорт"
+  "cas.contents.type.export": "Экспорт",
+  "cas.rx.view": "Просмотреть",
+  "cas.rx.download": "Скачать"
 }
