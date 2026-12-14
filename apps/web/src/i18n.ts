@@ -8,3 +8,8 @@ export type MessageKey = keyof typeof ru;
 export function t(key: MessageKey): string {
   return ru[key];
 }
+
+/** Is `key` a message (for keys built from data, such as configuration field names)? */
+export function hasMessage(key: string): key is MessageKey {
+  return Object.prototype.hasOwnProperty.call(ru, key);
+}
