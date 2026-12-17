@@ -95,3 +95,37 @@ export async function saveSection(
   }
   return { kind: "unavailable" };
 }
+
+// --- FN-CFG-02 publish (TSK-CFG-02-U) --------------------------------------------------------
+//
+//   POST /api/v1/config/draft/publish {comment?}   If-Match: the draft's revision
+// turns the draft into version n+1 with its diff and diff_sha (SHA-256 of the RFC 8785 JSON of
+// the diff, ALG-55), audited as config.published. A controlled change (FR-141) flags the
+// approvals of older versions without a released export for re-approval; when the active
+// version asks for a second person (DEC-020) it waits as pending_approval and the active
+// version stays in force. Refusals: CONFIG_SCHEMA, TEST_ONLY_VALUE, PRIVACY_RECORD_REQUIRED,
+// VERSION_CONFLICT (the draft changed, or another version was published since it was opened).
+
+export type Published = components["schemas"]["Published"];
+export const COMMENT_MAX = 500; // the server's limit, in characters
+
+export async function publishDraft(
+  client: JudeClient,
+  comment: string,
+  revision: number,
+  idempotencyKey: string,
+): Promise<Answer<Published>> {
+  const note = comment.trim();
+  try {
+    const { data, error } = await client.POST("/api/v1/config/draft/publish", {
+      body: note === "" ? {} : { comment: note },
+      params: { header: { "Idempotency-Key": idempotencyKey, "If-Match": `"${revision}"` } },
+    });
+    if (data) return { kind: "ok", value: data };
+    const refused = refusal(error);
+    if (refused) return { kind: "refused", error: refused };
+  } catch {
+    // network failure or a non-JSON answer from a proxy
+  }
+  return { kind: "unavailable" };
+}
