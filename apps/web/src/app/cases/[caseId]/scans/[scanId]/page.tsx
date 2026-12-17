@@ -15,6 +15,7 @@ import { CaseConfirmationPanel } from "../../../../../features/scn/CaseConfirmat
 import { CleanupPanel } from "../../../../../features/scn/CleanupPanel";
 import { IntegrityPanel } from "../../../../../features/scn/IntegrityPanel";
 import { MetadataPanel } from "../../../../../features/scn/MetadataPanel";
+import { QualityGatePanel } from "../../../../../features/scn/QualityGatePanel";
 import { UnitPanel } from "../../../../../features/scn/UnitPanel";
 
 export default function ScanPage() {
@@ -26,6 +27,7 @@ export default function ScanPage() {
       <UnitPanel client={client} scanId={scanId} />
       <IntegrityPanel client={client} scanId={scanId} />
       <CleanupPanel client={client} scanId={scanId} />
+      <QualityGatePanel client={client} scanId={scanId} />
       <MetadataPanel client={client} scanId={scanId} />
       <SecondaryUsePanel client={client} scanId={scanId} />
     </main>

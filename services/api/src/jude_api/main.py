@@ -22,6 +22,7 @@ from jude_api.domain.aud.routes import router as audit_router
 from jude_api.domain.cas.prescriptions import router as prescriptions_router
 from jude_api.domain.cas.routes import router as cases_router
 from jude_api.domain.cas.secondary_use import router as secondary_use_router
+from jude_api.domain.cfg.reason_categories import router as reason_categories_router
 from jude_api.domain.cfg.routes import router as config_router
 from jude_api.domain.iam.routes import router as auth_router
 from jude_api.domain.iam.user_routes import router as users_router
@@ -141,6 +142,7 @@ def create_app(
     app.include_router(scan_override_router)
     app.include_router(scan_outcome_router)
     app.include_router(scan_cleanup_router)
+    app.include_router(reason_categories_router)
     app.include_router(scan_size_router)
     app.include_router(scan_unit_router)
     app.include_router(secondary_use_router)

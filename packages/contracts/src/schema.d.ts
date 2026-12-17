@@ -453,6 +453,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reason-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reason Categories */
+        get: operations["get_reason_categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/case-confirmation": {
         parameters: {
             query?: never;
@@ -1785,6 +1802,26 @@ export interface components {
             state: string;
             /** Version */
             version: number;
+        };
+        /** ReasonCategories */
+        ReasonCategories: {
+            /**
+             * Categories
+             * @description In the configured order
+             */
+            categories: components["schemas"]["ReasonCategory"][];
+            /**
+             * Config Version
+             * @description Configuration version the list comes from
+             */
+            config_version: number;
+        };
+        /** ReasonCategory */
+        ReasonCategory: {
+            /** Code */
+            code: string;
+            /** Name Ru */
+            name_ru: string;
         };
         /** ScanMetadata */
         ScanMetadata: {
@@ -3744,6 +3781,44 @@ export interface operations {
             };
             /** @description BLOB_MISSING (integrity incident) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_reason_categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReasonCategories"];
+                };
+            };
+            /** @description CONFIG_NOT_SET */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
