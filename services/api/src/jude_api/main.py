@@ -25,6 +25,8 @@ from jude_api.domain.cas.secondary_use import router as secondary_use_router
 from jude_api.domain.cfg.routes import router as config_router
 from jude_api.domain.iam.routes import router as auth_router
 from jude_api.domain.iam.user_routes import router as users_router
+from jude_api.domain.scn.cleanup import completion_handlers as cleanup_completions
+from jude_api.domain.scn.cleanup import router as scan_cleanup_router
 from jude_api.domain.scn.confirm import router as scan_confirm_router
 from jude_api.domain.scn.gate import completion_handlers as gate_completions
 from jude_api.domain.scn.gate import router as scan_gate_router
@@ -138,6 +140,7 @@ def create_app(
     app.include_router(scan_gate_router)
     app.include_router(scan_override_router)
     app.include_router(scan_outcome_router)
+    app.include_router(scan_cleanup_router)
     app.include_router(scan_size_router)
     app.include_router(scan_unit_router)
     app.include_router(secondary_use_router)
@@ -173,6 +176,7 @@ def build() -> FastAPI:
     handlers.update(unit_completions())  # FN-SCN-04
     handlers.update(integrity_completions())  # FN-SCN-05
     handlers.update(gate_completions())  # FN-SCN-06
+    handlers.update(cleanup_completions())  # FN-SCN-11
     handlers.update(size_completions())  # FN-SCN-08
     if test_only:
         from jude_api.domain.wsk.routes import completion_handlers

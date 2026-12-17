@@ -89,6 +89,7 @@ def display_lod_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpRe
 def make_handlers(image_digest: str, *, test_only_jobs: bool = False) -> Mapping[str, Handler]:
     """Every registered job type's handler. The walking-skeleton jobs (XC-WSK-01) are registered
     only in a test environment (``test_only_jobs``; FN-CFG-07, IDR-31)."""
+    from jude_worker.jobs.cleanup import SCAN_CLEANUP, cleanup_handler
     from jude_worker.jobs.scn import (
         SCAN_GATE,
         SCAN_INTEGRITY,
@@ -110,6 +111,7 @@ def make_handlers(image_digest: str, *, test_only_jobs: bool = False) -> Mapping
         SCAN_INTEGRITY: integrity_handler(image_digest),  # FN-SCN-05
         SCAN_GATE: gate_handler(image_digest),  # FN-SCN-06
         SCAN_SIZE_CHECK: size_check_handler(image_digest),  # FN-SCN-08
+        SCAN_CLEANUP: cleanup_handler(image_digest),  # FN-SCN-11
         UIX_SELECT: select_handler(image_digest),  # FN-UIX-05
     }
     if test_only_jobs:

@@ -205,6 +205,7 @@ def test_routes_and_jobs_exist_only_in_a_test_environment(url: str) -> None:
         "scan.gate.v1",
         "scan.integrity.v1",
         "scan.size_check.v1",
+        "scan.cleanup.v1",
         "uix.select.v1",
     }
     assert {"wsk.prepare.v1", "wsk.export.v1"} <= set(make_handlers(DIGEST, test_only_jobs=True))
