@@ -46,6 +46,13 @@ An upstream change supersedes everything built on it, in the same transaction (F
 - **Rules:** the three are set together (CHECK). Once set they are final: a trigger refuses any later change with `ILLEGAL_STATE`.
 - **Design versions** use their status `superseded` (0007). Approvals keep their record; their versions are no longer exportable.
 
+### Gate override and scan outcome tag (`0024_gate_override`, TSK-SCN-07-B)
+
+A technician may continue past a quality-gate **warning** with a recorded reason (FN-SCN-07); a block cannot be overridden:
+- **`geometry.gate_override`**: one row per overridden gate evaluation (`UNIQUE (gate_job_id)`): the metrics that warned, the reason (10–500 characters once trimmed, CHECK), its category from the clinic's `reason_categories` and that configuration's version, who and when. app_rw has SELECT and INSERT only, so an override is never changed or removed. A newer evaluation of the gate is not covered by an older override.
+- **`geometry.scan.outcome_tag`** (DATA-17): `accepted`, `accepted_with_override` or `rescanned`, with `outcome_tagged_by` and `outcome_tagged_at` (set together, CHECK). An override sets `accepted_with_override`; FN-SCN-10 sets the others.
+- The audit event `scan.gate_override` carries the category and the metrics; the reason text stays in the row.
+
 ### Scan quality gate (`0023_scan_quality_gate`, TSK-SCN-06-J)
 
 When the integrity report is stored, its completion queues `scan.gate.v1` (FN-SCN-06) with the report's metrics and the active `quality_gate`. The result lands on `geometry.scan`:
