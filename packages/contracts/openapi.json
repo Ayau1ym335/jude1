@@ -1498,6 +1498,17 @@
             ],
             "title": "Job Id"
           },
+          "override": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Override"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The FN-SCN-07 override of this warning"
+          },
           "per_metric": {
             "anyOf": [
               {
@@ -1549,7 +1560,8 @@
           "job_id",
           "per_metric",
           "config_version",
-          "reason_code"
+          "reason_code",
+          "override"
         ],
         "title": "GateView",
         "type": "object"
@@ -2084,6 +2096,101 @@
           "result"
         ],
         "title": "MetricResult",
+        "type": "object"
+      },
+      "Override": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "config_version": {
+            "description": "Version of the reason categories used",
+            "title": "Config Version",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "outcome_tag": {
+            "description": "accepted_with_override (DATA-17)",
+            "title": "Outcome Tag",
+            "type": "string"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scan_id",
+          "metrics",
+          "category",
+          "config_version",
+          "created_by",
+          "created_at",
+          "outcome_tag"
+        ],
+        "title": "Override",
+        "type": "object"
+      },
+      "OverrideRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A code of the clinic's reason categories",
+            "title": "Category"
+          },
+          "metrics": {
+            "description": "Every metric that warned, acknowledged",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 1,
+            "title": "Metrics",
+            "type": "array"
+          },
+          "reason": {
+            "description": "Why the work continues: at least 10 characters",
+            "maxLength": 500,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metrics",
+          "reason"
+        ],
+        "title": "OverrideRequest",
         "type": "object"
       },
       "Prescription": {
@@ -5901,6 +6008,114 @@
           }
         },
         "summary": "Post Confirm Unit"
+      }
+    },
+    "/api/v1/scans/{scan_id}/gate-override": {
+      "post": {
+        "operationId": "post_override",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01).",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Override"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "GATE_BLOCKED, ILLEGAL_STATE (not a current warning, or already overridden), CONFIG_NOT_SET, CASE_ARCHIVED"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "REASON_TOO_SHORT, CATEGORY_REQUIRED, REQUEST_INVALID (category, metrics)"
+          },
+          "428": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "IDEMPOTENCY_KEY_REQUIRED"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Post Override"
       }
     },
     "/api/v1/scans/{scan_id}/integrity-report": {

@@ -504,6 +504,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/gate-override": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Override */
+        post: operations["post_override"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/integrity-report": {
         parameters: {
             query?: never;
@@ -1265,6 +1282,8 @@ export interface components {
             config_version: number | null;
             /** Job Id */
             job_id: string | null;
+            /** @description The FN-SCN-07 override of this warning */
+            override: components["schemas"]["Override"] | null;
             /**
              * Per Metric
              * @description Configured metrics, in order
@@ -1456,6 +1475,52 @@ export interface components {
             threshold: number;
             /** Value */
             value: number;
+        };
+        /** Override */
+        Override: {
+            /** Category */
+            category: string;
+            /**
+             * Config Version
+             * @description Version of the reason categories used
+             */
+            config_version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Id */
+            id: string;
+            /** Metrics */
+            metrics: string[];
+            /**
+             * Outcome Tag
+             * @description accepted_with_override (DATA-17)
+             */
+            outcome_tag: string;
+            /** Scan Id */
+            scan_id: string;
+        };
+        /** OverrideRequest */
+        OverrideRequest: {
+            /**
+             * Category
+             * @description A code of the clinic's reason categories
+             */
+            category?: string | null;
+            /**
+             * Metrics
+             * @description Every metric that warned, acknowledged
+             */
+            metrics: string[];
+            /**
+             * Reason
+             * @description Why the work continues: at least 10 characters
+             */
+            reason: string;
         };
         /** Prescription */
         Prescription: {
@@ -3661,6 +3726,80 @@ export interface operations {
                 };
             };
             /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_override: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverrideRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Override"];
+                };
+            };
+            /** @description No such scan */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description GATE_BLOCKED, ILLEGAL_STATE (not a current warning, or already overridden), CONFIG_NOT_SET, CASE_ARCHIVED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description REASON_TOO_SHORT, CATEGORY_REQUIRED, REQUEST_INVALID (category, metrics) */
             422: {
                 headers: {
                     [name: string]: unknown;

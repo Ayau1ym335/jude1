@@ -15,8 +15,11 @@ DEC-029), and while it is NOT_SET the gate answers CONFIG_NOT_SET, never a pass.
    ``scan.gate_evaluated`` emitted {overall, per-metric results, config_version}, or
    {outcome failed, reason_code}. The thresholds stay on the scan, out of the audit summary.
    Only the scan's current evaluation applies.
-4. **Consequence**: block -> no downstream step (GATE_BLOCKED); warn -> downstream needs the
-   FN-SCN-07 override. The functions that come after the gate read ``gate_view`` and refuse.
+4. **Consequence** (``ensure_gate_allows``, called first by every step after the gate:
+   landmarks FN-ANA-01, cleanup FN-SCN-11): block -> 409 GATE_BLOCKED; warn without the
+   FN-SCN-07 override of this evaluation -> 409 GATE_NOT_PASSED; not evaluated, pending or
+   failed (including CONFIG_NOT_SET) -> 409 GATE_NOT_PASSED. Pass, or an overridden warning,
+   allows the step.
 
     GET /api/v1/scans/{scan_id}/quality-gate   the current result, its state and the job
 
@@ -37,11 +40,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from jude_api.domain.cfg.active import load_active, require
 from jude_api.domain.cfg.schema import QUALITY_METRICS
+from jude_api.domain.scn.override import Override, current_override
 from jude_api.platform import aud
 from jude_api.platform.authz import ActionCheck
 from jude_api.platform.completion import FinishedJob
 from jude_api.platform.deps import CaseAccessCheck, Db
-from jude_api.platform.errors import ApiError
+from jude_api.platform.errors import ApiError, Gate
 from jude_api.platform.iam import Requester
 from jude_api.platform.job import JobType, enqueue
 from jude_api.platform.schemas import ERROR_RESPONSES, ErrorResponse
@@ -134,7 +138,19 @@ def gate_view(conn: psycopg.Connection[Any], scan_id: uuid.UUID) -> dict[str, An
     return {"scan_id": str(scan_id), "case_id": case_id, "state": state,
             "job_id": None if job_id is None else str(job_id),
             "per_metric": result.get("per_metric"), "config_version": result.get("config_version"),
-            "reason_code": result.get("reason_code")}  # fmt: skip
+            "reason_code": result.get("reason_code"),
+            "override": current_override(conn, scan_id, job_id)}  # fmt: skip
+
+
+def ensure_gate_allows(conn: psycopg.Connection[Any], scan_id: uuid.UUID | str) -> None:
+    """Step 4, for the steps after the gate: refuses unless it passed or its warning is
+    overridden (FN-SCN-07)."""
+    view = gate_view(conn, uuid.UUID(str(scan_id)))
+    if view["state"] == "block":
+        raise ApiError("GATE_BLOCKED", gates=[Gate("GATE_BLOCKED", detail=str(scan_id))])
+    if view["state"] == "pass" or (view["state"] == "warn" and view["override"] is not None):
+        return
+    raise ApiError("GATE_NOT_PASSED", gates=[Gate("GATE_NOT_PASSED", detail=view["state"])])
 
 
 router = APIRouter(prefix="/api/v1/scans", responses=ERROR_RESPONSES)
@@ -161,6 +177,7 @@ class GateView(BaseModel):
     per_metric: list[MetricResult] | None = Field(description="Configured metrics, in order")
     config_version: int | None
     reason_code: str | None
+    override: Override | None = Field(description="The FN-SCN-07 override of this warning")
 
 
 @router.get("/{scan_id}/quality-gate", response_model=GateView,

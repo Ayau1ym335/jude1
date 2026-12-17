@@ -44,6 +44,8 @@ EXPECTED_TABLES = {
     ("geometry", "design_version"),
     ("geometry", "operation"),
     ("geometry", "validity_report"),
+    # 0024_gate_override (TSK-SCN-07-B)
+    ("geometry", "gate_override"),
     ("governance", "config_draft"),
     ("governance", "deployment"),
     ("governance", "config_version"),
