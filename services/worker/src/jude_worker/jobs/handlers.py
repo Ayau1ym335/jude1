@@ -90,10 +90,12 @@ def make_handlers(image_digest: str, *, test_only_jobs: bool = False) -> Mapping
     """Every registered job type's handler. The walking-skeleton jobs (XC-WSK-01) are registered
     only in a test environment (``test_only_jobs``; FN-CFG-07, IDR-31)."""
     from jude_worker.jobs.scn import (
+        SCAN_GATE,
         SCAN_INTEGRITY,
         SCAN_PARSE,
         SCAN_SIZE_CHECK,
         SCAN_TO_MM,
+        gate_handler,
         integrity_handler,
         parse_handler,
         size_check_handler,
@@ -106,6 +108,7 @@ def make_handlers(image_digest: str, *, test_only_jobs: bool = False) -> Mapping
         SCAN_PARSE: parse_handler(image_digest),  # FN-SCN-02
         SCAN_TO_MM: to_mm_handler(image_digest),  # FN-SCN-04
         SCAN_INTEGRITY: integrity_handler(image_digest),  # FN-SCN-05
+        SCAN_GATE: gate_handler(image_digest),  # FN-SCN-06
         SCAN_SIZE_CHECK: size_check_handler(image_digest),  # FN-SCN-08
         UIX_SELECT: select_handler(image_digest),  # FN-UIX-05
     }

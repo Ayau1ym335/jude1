@@ -46,6 +46,13 @@ An upstream change supersedes everything built on it, in the same transaction (F
 - **Rules:** the three are set together (CHECK). Once set they are final: a trigger refuses any later change with `ILLEGAL_STATE`.
 - **Design versions** use their status `superseded` (0007). Approvals keep their record; their versions are no longer exportable.
 
+### Scan quality gate (`0023_scan_quality_gate`, TSK-SCN-06-J)
+
+When the integrity report is stored, its completion queues `scan.gate.v1` (FN-SCN-06) with the report's metrics and the active `quality_gate`. The result lands on `geometry.scan`:
+- **`gate_job_id`**: the job of the current evaluation. A result from an older job is discarded.
+- **`gate_result`** (jsonb): `overall` (`pass`, `warn` or `block`), `per_metric` (metric, value, threshold, action, result) and the configuration version. A failed job stores `outcome: failed` and its code; while the gate is not configured that code is `CONFIG_NOT_SET`, never a pass.
+- **CHECK:** a result needs the job.
+
 ### Scan size check (`0021_scan_size_check`, TSK-SCN-08-J)
 
 When the scan exists in mm, its completion also queues `scan.size_check.v1` (FN-SCN-08), a second barrier against unit errors. The outcome lands on `geometry.scan`:

@@ -13,7 +13,8 @@ Reports the scan's integrity metrics before landmarks or measurement are possibl
    the refusal code is stored on the scan, and ``scan.integrity_reported`` is emitted with
    ``outcome`` reported (and the counts) or failed (and the code), as FN-SCN-05 states
    (amended 2026-12-10). A result applies only to the scan's current integrity job.
-   FN-SCN-06 (quality gate) follows the report with its own task.
+4. **Gate**: a stored report queues the quality gate (FN-SCN-06, ``gate.enqueue_gate``) in the
+   same transaction.
 
     GET /api/v1/scans/{scan_id}/integrity-report   the current report, its state and the job
 
@@ -31,6 +32,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field
 
+from jude_api.domain.scn.gate import enqueue_gate
 from jude_api.platform import aud
 from jude_api.platform.authz import ActionCheck
 from jude_api.platform.completion import FinishedJob
@@ -100,6 +102,8 @@ class IntegrityCompletion:
         report = {**job.result["report"], "kernel_version": job.result.get("kernel_version")}
         conn.execute("UPDATE geometry.scan SET integrity_report = %s WHERE id = %s",
                      (Jsonb(report), scan_id))  # fmt: skip
+        enqueue_gate(conn, scan_id=str(scan_id), case_id=case_id, report=report,
+                     requested_by=job.requested_by)  # fmt: skip
         return event({"outcome": "reported", **{k: report.get(k) for k in COUNTS},
                       "kernel_version": report["kernel_version"]})  # fmt: skip
 

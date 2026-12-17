@@ -573,6 +573,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/quality-gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quality Gate */
+        get: operations["get_quality_gate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans/{scan_id}/secondary-use": {
         parameters: {
             query?: never;
@@ -1240,6 +1257,30 @@ export interface components {
              */
             step: "S1" | "S2" | "S3" | "S4" | "S5" | "S6" | "S7" | "S8" | "S9" | "S10" | "S11" | "S12" | "SIGN_IN" | "ADMIN" | "CURRENT";
         };
+        /** GateView */
+        GateView: {
+            /** Case Id */
+            case_id: string;
+            /** Config Version */
+            config_version: number | null;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Per Metric
+             * @description Configured metrics, in order
+             */
+            per_metric: components["schemas"]["MetricResult"][] | null;
+            /** Reason Code */
+            reason_code: string | null;
+            /** Scan Id */
+            scan_id: string;
+            /**
+             * State
+             * @description none: no integrity report yet; failed: see reason_code (CONFIG_NOT_SET while the quality gate is not configured), never a pass
+             * @enum {string}
+             */
+            state: "none" | "pending" | "pass" | "warn" | "block" | "failed";
+        };
         /** HealthChecks */
         HealthChecks: {
             /**
@@ -1396,6 +1437,25 @@ export interface components {
             software: string | "unknown";
             /** Software Version */
             software_version: string | "unknown";
+        };
+        /** MetricResult */
+        MetricResult: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "block" | "warn";
+            /** Metric */
+            metric: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "pass" | "block" | "warn";
+            /** Threshold */
+            threshold: number;
+            /** Value */
+            value: number;
         };
         /** Prescription */
         Prescription: {
@@ -3888,6 +3948,46 @@ export interface operations {
             };
             /** @description BLOB_MISSING (integrity incident) */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quality_gate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description No such scan */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
