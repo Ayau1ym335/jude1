@@ -46,6 +46,13 @@ An upstream change supersedes everything built on it, in the same transaction (F
 - **Rules:** the three are set together (CHECK). Once set they are final: a trigger refuses any later change with `ILLEGAL_STATE`.
 - **Design versions** use their status `superseded` (0007). Approvals keep their record; their versions are no longer exportable.
 
+### Scan outcome: rescanned (`0025_scan_outcome_rescanned`, TSK-SCN-10-B)
+
+FN-SCN-10 tags a scan's outcome after the gate (`PUT /api/v1/scans/{id}/outcome`); `rescanned` carries its details on `geometry.scan`:
+- **`outcome_category`** and **`outcome_config_version`**: the reason category from the clinic's `reason_categories` and that configuration's version.
+- **`outcome_superseding_scan_id`**: the scan that replaces this one (FK; never itself, CHECK). The API checks that it belongs to the same case.
+- **CHECK:** the three are set exactly when the tag is `rescanned`. Every tag change is audited as `scan.outcome_tagged` (before and after).
+
 ### Gate override and scan outcome tag (`0024_gate_override`, TSK-SCN-07-B)
 
 A technician may continue past a quality-gate **warning** with a recorded reason (FN-SCN-07); a block cannot be overridden:
