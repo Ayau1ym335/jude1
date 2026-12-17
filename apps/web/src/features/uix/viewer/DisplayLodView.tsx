@@ -13,7 +13,7 @@ import { GateList } from "../GateList";
 import { type LodAnswer, loadDisplayLod } from "./lod";
 import type { Overlay } from "./overlays";
 import type { PickHint } from "./scene";
-import { Viewer, type ViewerRenderer } from "./Viewer";
+import { type SelectionTool, type Stroke, Viewer, type ViewerRenderer } from "./Viewer";
 
 type Props = {
   client: JudeClient;
@@ -22,6 +22,9 @@ type Props = {
   overlays?: readonly Overlay[];
   onPickHint?: (hint: PickHint) => void;
   makeRenderer?: (canvas: HTMLCanvasElement) => ViewerRenderer | null;
+  tool?: SelectionTool | null;
+  onStroke?: (stroke: Stroke) => void;
+  highlightFaces?: readonly number[];
 };
 
 export function DisplayLodView({
@@ -31,6 +34,9 @@ export function DisplayLodView({
   overlays,
   onPickHint,
   makeRenderer,
+  tool,
+  onStroke,
+  highlightFaces,
 }: Props) {
   const [answer, setAnswer] = useState<{ key: string; value: LodAnswer } | null>(null);
   const key = `${caseId}/${sourceSha}`;
@@ -56,6 +62,9 @@ export function DisplayLodView({
       overlays={overlays}
       onPickHint={onPickHint}
       makeRenderer={makeRenderer}
+      tool={tool}
+      onStroke={onStroke}
+      highlightFaces={highlightFaces}
     />
   );
 }
