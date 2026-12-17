@@ -32,6 +32,7 @@ from jude_api.domain.scn.integrity import completion_handlers as integrity_compl
 from jude_api.domain.scn.integrity import router as scan_integrity_router
 from jude_api.domain.scn.metadata import router as scan_metadata_router
 from jude_api.domain.scn.original import router as scan_original_router
+from jude_api.domain.scn.outcome import router as scan_outcome_router
 from jude_api.domain.scn.override import router as scan_override_router
 from jude_api.domain.scn.parse import completion_handlers as scan_completions
 from jude_api.domain.scn.routes import router as scans_router
@@ -136,6 +137,7 @@ def create_app(
     app.include_router(scan_integrity_router)
     app.include_router(scan_gate_router)
     app.include_router(scan_override_router)
+    app.include_router(scan_outcome_router)
     app.include_router(scan_size_router)
     app.include_router(scan_unit_router)
     app.include_router(secondary_use_router)
