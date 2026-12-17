@@ -316,6 +316,7 @@ def idr_of(fid):
 
 # Recorded progress of generated TSK tasks (XC tasks carry status= in their xc()/xe() calls).
 TASK_STATUS = {
+    "TSK-SCN-07-B": "Done (PR #272)",
     "TSK-SCN-06-J": "Done (PR #270)",
     "TSK-UIX-05-U": "Done (PR #268)",
     "TSK-SCN-05-U": "Done (PR #266)",
