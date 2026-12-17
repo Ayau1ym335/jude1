@@ -7,12 +7,19 @@
 // - Frames are drawn on demand (camera change, resize), not in a loop, to spare min-spec PCs.
 // - A click (not a drag) on the mesh yields a PickHint for `onPickHint`. The hint is not a
 //   coordinate of record: the caller sends it to the server and displays the server's answer.
-import { useEffect, useRef, useState } from "react";
+// - With a selection tool (FN-UIX-05, TSK-UIX-05-U) a layer over the canvas takes the pointer:
+//   a lasso stroke or brush dabs become `Stroke`s (NDC polygon, the camera's view-projection
+//   matrix, and the LOD faces it covers as a preview). The caller has the server resolve them on
+//   the full-resolution mesh. `highlightFaces` (LOD face ids) are drawn highlighted.
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   AmbientLight,
   type Camera,
   DirectionalLight,
+  BufferGeometry,
+  Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
   PerspectiveCamera,
@@ -26,7 +33,13 @@ import { CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
 import { t } from "../../../i18n";
 import type { LoadedLod } from "./lod";
 import { type Overlay, buildOverlay } from "./overlays";
+import { type Ndc, brushPolygon, facesInPolygon, lassoPolygon, rowMajor } from "./regionSelect";
 import { type PickHint, attachBvh, buildGeometry, pickHint } from "./scene";
+
+export type SelectionTool = { kind: "lasso" } | { kind: "brush"; radiusPx: number };
+
+/** One selection stroke: what the server needs, and the LOD faces it covers (preview only). */
+export type Stroke = { polygon: Ndc[]; viewProjection: number[]; previewFaces: number[] };
 
 export type ViewerRenderer = {
   setSize(width: number, height: number, updateStyle?: boolean): void;
@@ -51,13 +64,21 @@ function defaultRenderer(canvas: HTMLCanvasElement): ViewerRenderer | null {
 const NO_OVERLAYS: readonly Overlay[] = [];
 const CLICK_SLOP_PX = 4; // a click, not a drag: a UI gesture threshold
 const MESH_COLOUR = 0xd8c3a5;
+const HIGHLIGHT_COLOUR = 0x2a7ab8;
+const LASSO_STEP_PX = 2; // record a lasso point every 2 px of pointer travel: drawing resolution
+const NO_FACES: readonly number[] = [];
 
 type Props = {
   lod: LoadedLod;
   overlays?: readonly Overlay[];
   onPickHint?: (hint: PickHint) => void;
   makeRenderer?: (canvas: HTMLCanvasElement) => ViewerRenderer | null;
+  tool?: SelectionTool | null;
+  onStroke?: (stroke: Stroke) => void;
+  highlightFaces?: readonly number[];
 };
+
+type Live = { scene: Scene; camera: PerspectiveCamera; geometry: BufferGeometry; draw: () => void };
 
 function disposeObject(root: Object3D): void {
   root.traverse((obj) => {
@@ -80,12 +101,17 @@ export function Viewer({
   overlays = NO_OVERLAYS,
   onPickHint,
   makeRenderer = defaultRenderer,
+  tool = null,
+  onStroke,
+  highlightFaces = NO_FACES,
 }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const onPick = useRef(onPickHint);
   const [unsupported, setUnsupported] = useState(false);
   const [bvhReady, setBvhReady] = useState(false);
+  const live3d = useRef<Live | null>(null);
+  const [sceneVersion, setSceneVersion] = useState(0);
 
   useEffect(() => {
     onPick.current = onPickHint;
@@ -140,6 +166,7 @@ export function Viewer({
       labels.render(scene, camera);
     };
     controls.addEventListener("change", draw);
+    live3d.current = { scene, camera, geometry, draw };
 
     const resize = () => {
       const w = Math.max(el.clientWidth, 1);
@@ -156,6 +183,7 @@ export function Viewer({
     observer?.observe(el);
 
     let live = true;
+    setSceneVersion((v) => v + 1); // a new scene: the highlight is drawn into it again
     attachBvh(geometry)
       .then(() => live && setBvhReady(true))
       .catch(() => undefined); // picking still works without the BVH, only slower
@@ -182,6 +210,7 @@ export function Viewer({
 
     return () => {
       live = false;
+      live3d.current = null;
       observer?.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointerup", onUp);
@@ -192,6 +221,33 @@ export function Viewer({
       labels.domElement.remove();
     };
   }, [lod, overlays, makeRenderer]);
+
+  useEffect(() => {
+    const view = live3d.current;
+    if (!view || highlightFaces.length === 0) return;
+    const index = new Uint32Array(highlightFaces.length * 3);
+    highlightFaces.forEach((f, i) => index.set(lod.mesh.indices.subarray(f * 3, f * 3 + 3), i * 3));
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", view.geometry.getAttribute("position"));
+    geometry.setIndex(Array.from(index));
+    const material = new MeshBasicMaterial({
+      color: HIGHLIGHT_COLOUR,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+    const highlight = new Mesh(geometry, material);
+    highlight.name = "selection-highlight";
+    view.scene.add(highlight);
+    view.draw();
+    return () => {
+      view.scene.remove(highlight);
+      geometry.setIndex(null);
+      geometry.dispose();
+      material.dispose();
+      view.draw();
+    };
+  }, [highlightFaces, lod, sceneVersion]);
 
   if (unsupported) return <p role="alert">{t("viewer.webglUnavailable")}</p>;
   return (
@@ -206,6 +262,102 @@ export function Viewer({
         aria-label={t("viewer.canvasLabel")}
         style={{ display: "block", width: "100%", height: "100%" }}
       />
+      {tool !== null && (
+        <StrokeLayer
+          tool={tool}
+          onPolygon={(polygon) => {
+            const view = live3d.current;
+            if (!view || !onStroke) return;
+            view.camera.updateMatrixWorld();
+            const m = new Matrix4().multiplyMatrices(
+              view.camera.projectionMatrix,
+              view.camera.matrixWorldInverse,
+            );
+            const viewProjection = rowMajor(m.elements);
+            const previewFaces = facesInPolygon(
+              lod.mesh.positions,
+              lod.mesh.indices,
+              viewProjection,
+              polygon,
+            );
+            onStroke({ polygon, viewProjection, previewFaces });
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+type Point = { x: number; y: number };
+
+/** The pointer layer of a selection tool: draws the lasso or the brush and emits polygons. */
+function StrokeLayer({ tool, onPolygon }: { tool: SelectionTool; onPolygon: (p: Ndc[]) => void }) {
+  const [path, setPath] = useState<Point[]>([]);
+  const [cursor, setCursor] = useState<Point | null>(null);
+  const drawing = useRef<{ points: Point[]; lastDab: Point | null } | null>(null);
+
+  const at = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      p: { x: e.clientX - rect.left, y: e.clientY - rect.top },
+      w: Math.max(rect.width, 1),
+      h: Math.max(rect.height, 1),
+    };
+  };
+  const dab = (p: Point, w: number, h: number) => {
+    if (tool.kind === "brush") onPolygon(brushPolygon(p, tool.radiusPx, w, h));
+  };
+
+  return (
+    <svg
+      data-tool={tool.kind}
+      aria-label={t(
+        tool.kind === "lasso" ? "viewer.select.lassoLayer" : "viewer.select.brushLayer",
+      )}
+      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", cursor: "crosshair" }}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        const { p, w, h } = at(e);
+        drawing.current = { points: [p], lastDab: p };
+        setPath([p]);
+        dab(p, w, h);
+      }}
+      onPointerMove={(e) => {
+        const { p, w, h } = at(e);
+        setCursor(p);
+        const d = drawing.current;
+        if (!d) return;
+        if (tool.kind === "lasso") {
+          const last = d.points[d.points.length - 1]!;
+          if (Math.hypot(p.x - last.x, p.y - last.y) < LASSO_STEP_PX) return;
+          d.points.push(p);
+          setPath([...d.points]);
+        } else if (d.lastDab && Math.hypot(p.x - d.lastDab.x, p.y - d.lastDab.y) >= tool.radiusPx) {
+          d.lastDab = p;
+          dab(p, w, h);
+        }
+      }}
+      onPointerUp={(e) => {
+        const d = drawing.current;
+        drawing.current = null;
+        setPath([]);
+        if (!d || tool.kind !== "lasso") return;
+        const { w, h } = at(e);
+        const polygon = lassoPolygon(d.points, w, h);
+        if (polygon) onPolygon(polygon);
+      }}
+      onPointerLeave={() => setCursor(null)}
+    >
+      {tool.kind === "lasso" && path.length > 1 && (
+        <polyline
+          points={path.map((p) => `${p.x},${p.y}`).join(" ")}
+          fill="none"
+          stroke="currentColor"
+        />
+      )}
+      {tool.kind === "brush" && cursor !== null && (
+        <circle cx={cursor.x} cy={cursor.y} r={tool.radiusPx} fill="none" stroke="currentColor" />
+      )}
+    </svg>
   );
 }
