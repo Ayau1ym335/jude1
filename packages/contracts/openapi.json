@@ -1469,6 +1469,91 @@
         "title": "Gate",
         "type": "object"
       },
+      "GateView": {
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {
+            "title": "Case Id",
+            "type": "string"
+          },
+          "config_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Config Version"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "per_metric": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MetricResult"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Configured metrics, in order",
+            "title": "Per Metric"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "scan_id": {
+            "title": "Scan Id",
+            "type": "string"
+          },
+          "state": {
+            "description": "none: no integrity report yet; failed: see reason_code (CONFIG_NOT_SET while the quality gate is not configured), never a pass",
+            "enum": [
+              "none",
+              "pending",
+              "pass",
+              "warn",
+              "block",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scan_id",
+          "case_id",
+          "state",
+          "job_id",
+          "per_metric",
+          "config_version",
+          "reason_code"
+        ],
+        "title": "GateView",
+        "type": "object"
+      },
       "HealthChecks": {
         "additionalProperties": false,
         "properties": {
@@ -1956,6 +2041,49 @@
           "attempts"
         ],
         "title": "MetadataValues",
+        "type": "object"
+      },
+      "MetricResult": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "block",
+              "warn"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "pass",
+              "block",
+              "warn"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "metric",
+          "value",
+          "threshold",
+          "action",
+          "result"
+        ],
+        "title": "MetricResult",
         "type": "object"
       },
       "Prescription": {
@@ -6143,6 +6271,56 @@
           }
         },
         "summary": "Download Original"
+      }
+    },
+    "/api/v1/scans/{scan_id}/quality-gate": {
+      "get": {
+        "operationId": "get_quality_gate",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No such scan"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Quality Gate"
       }
     },
     "/api/v1/scans/{scan_id}/secondary-use": {

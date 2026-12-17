@@ -202,6 +202,7 @@ def test_routes_and_jobs_exist_only_in_a_test_environment(url: str) -> None:
         "display.lod.v1",
         "scan.parse.v1",
         "scan.to_mm.v1",
+        "scan.gate.v1",
         "scan.integrity.v1",
         "scan.size_check.v1",
         "uix.select.v1",

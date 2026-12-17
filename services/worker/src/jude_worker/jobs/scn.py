@@ -37,6 +37,7 @@ deterministic, so the job fails without retry and the scan is marked rejected wi
 """
 
 from collections.abc import Callable, Mapping
+import math
 from typing import Any, Final
 
 import numpy as np
@@ -211,6 +212,7 @@ def integrity_report(mesh: MeshArrays, max_pairs: int) -> tuple[dict[str, Any], 
         "triangles": int(f.shape[0]),
         "vertices": int(v.shape[0]),
         "boundary_loops": len(topo.loops),
+        "boundary_edges": topo.boundary_edges,
         "longest_loop_mm": topo.longest_loop_mm,
         "non_manifold_edges": topo.non_manifold_edges,
         "non_manifold_vertices": topo.non_manifold_vertices,
@@ -252,6 +254,66 @@ def integrity_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResu
             return _result(image_digest, OpStatus.REJECTED, reason=reason, report=report,
                            op_type="scan.integrity")  # fmt: skip
         return _result(image_digest, OpStatus.OK, report=report, op_type="scan.integrity")
+
+    return handle
+
+
+SCAN_GATE: Final = "scan.gate.v1"
+GATE_ACTIONS: Final = ("block", "warn")
+
+
+def evaluate_gate(metrics: Mapping[str, Any], gate: Mapping[str, Any]) -> dict[str, Any] | None:
+    """FN-SCN-06 steps 1-2, or None when the inputs do not fit (a metric not measured).
+
+    Per configured metric m with threshold T and action a: pass if value <= T, else a (all MVP
+    metrics are counts or lengths where larger is worse). Overall: block if any block, warn if
+    any warn, else pass. The configured order is kept.
+    """
+    per_metric = []
+    for item in gate["metrics"]:
+        value = metrics.get(item["metric"])
+        if isinstance(value, bool) or not isinstance(value, int | float):
+            return None
+        result = "pass" if value <= item["threshold"] else item["action"]
+        per_metric.append({"metric": item["metric"], "value": value,
+                           "threshold": item["threshold"], "action": item["action"],
+                           "result": result})  # fmt: skip
+    results = {m["result"] for m in per_metric}
+    overall = "block" if "block" in results else "warn" if "warn" in results else "pass"
+    return {"overall": overall, "per_metric": per_metric}
+
+
+def _valid_gate(gate: Any) -> bool:
+    if not isinstance(gate, Mapping) or not isinstance(gate.get("metrics"), list):
+        return False
+    return all(
+        isinstance(m, Mapping) and isinstance(m.get("metric"), str)
+        and m.get("action") in GATE_ACTIONS
+        and isinstance(m.get("threshold"), int | float) and not isinstance(m["threshold"], bool)
+        and math.isfinite(m["threshold"])
+        for m in gate["metrics"]
+    )  # fmt: skip
+
+
+def gate_handler(image_digest: str) -> Callable[[Mapping[str, Any]], OpResult]:
+    """The ``scan.gate.v1`` handler (FN-SCN-06): no geometry, the report's metrics only."""
+
+    def handle(payload: Mapping[str, Any]) -> OpResult:
+        params = payload.get("params", {})
+        gate = params.get("quality_gate")
+        if gate is None:  # the setting is NOT_SET: never a pass (DEC-029)
+            return _result(image_digest, OpStatus.REJECTED, reason="CONFIG_NOT_SET",
+                           op_type="scan.gate")  # fmt: skip
+        metrics = params.get("metrics")
+        if not _valid_gate(gate) or not isinstance(metrics, Mapping):
+            return _result(image_digest, OpStatus.REJECTED, reason="PARAM_INVALID",
+                           op_type="scan.gate")  # fmt: skip
+        report = evaluate_gate(metrics, gate)
+        if report is None:
+            return _result(image_digest, OpStatus.REJECTED, reason="PARAM_INVALID",
+                           op_type="scan.gate")  # fmt: skip
+        report["config_version"] = params.get("config_version")
+        return _result(image_digest, OpStatus.OK, report=report, op_type="scan.gate")
 
     return handle
 

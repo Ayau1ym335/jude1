@@ -20,7 +20,8 @@ import psycopg
 from psycopg.types.json import Jsonb
 import pytest
 
-from jude_api.domain.scn import integrity, parse, size_check, units
+from jude_api.domain.cfg.schema import empty_document
+from jude_api.domain.scn import gate, integrity, parse, size_check, units
 from jude_api.main import create_app
 from jude_api.platform import blb, completion, config_safety, deps
 from jude_platform.blobs import FilesystemBlobStore
@@ -102,6 +103,7 @@ def work(url: str, store: Any) -> tuple[str, str]:
         **units.completion_handlers(),
         **integrity.completion_handlers(),
         **size_check.completion_handlers(),
+        **gate.completion_handlers(),
     }
     with role_conn(url) as c:
         done = completion.complete_one(c, handlers, lambda: datetime.now(UTC))
@@ -135,7 +137,8 @@ def mm_scan(url: str, store: Any, unit: str = "mm") -> str:
 
 
 def configure(url: str, plausible: Any) -> None:
-    doc = {"schema": "config/1", "test_only": True, "sections": {"plausible_bbox_mm": plausible}}
+    doc = empty_document(test_only=True)  # every other section NOT_SET
+    doc["sections"]["plausible_bbox_mm"] = plausible
     with psycopg.connect(url) as c:
         c.execute("""INSERT INTO governance.config_version (version, document, test_only, state,
                          controlled, published_by) VALUES (7, %s, true, 'active', false, %s)""",
@@ -144,9 +147,10 @@ def configure(url: str, plausible: Any) -> None:
 
 def checked(url: str, store: Any, unit: str = "mm") -> dict[str, Any]:
     scan_id = mm_scan(url, store, unit)
-    # the mm completion queued the integrity report, then the size check: run both
-    assert work(url, store)[1] == "applied"
-    assert work(url, store)[1] == "applied"
+    # the mm completion queued the integrity report and the size check; the integrity
+    # completion queues the quality gate (FN-SCN-06): run all three
+    for _ in range(3):
+        assert work(url, store)[1] == "applied"
     r = api(url, store, "clinic_admin").get(f"/api/v1/scans/{scan_id}/size-check")
     assert r.status_code == 200, r.text
     return dict(r.json())
@@ -201,7 +205,7 @@ def test_only_the_current_check_applies(url: str, store: Any) -> None:
     with role_conn(url) as c, c.transaction():
         newer = size_check.enqueue_size_check(c, scan_id=scan_id, case_id=CASE,
                                               mm_sha=row[0].strip(), requested_by=TECH)  # fmt: skip
-    for _ in range(3):  # the integrity report, the first check, the newer check
+    for _ in range(4):  # the integrity report, the first check, the newer check, the gate
         work(url, store)
     with psycopg.connect(url) as c:
         rows = c.execute("SELECT id::text, completion FROM ops.job WHERE id = ANY(%s)",
