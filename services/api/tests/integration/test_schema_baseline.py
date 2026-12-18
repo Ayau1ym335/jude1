@@ -62,6 +62,8 @@ EXPECTED_TABLES = {
     ("governance", "user"),
     ("governance", "login_failure"),
     ("governance", "session"),
+    # 0027_account_review (TSK-IAM-06-O)
+    ("governance", "account_review"),
     # 0026_cleanup_ops (TSK-SCN-11-B)
     ("geometry", "cleanup_op"),
 }

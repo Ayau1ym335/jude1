@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CATALOGUE = ROOT / "services/api/src/jude_api/platform/audit_events.json"
 FS = ROOT / "docs/design/FUNCTION_TECHNICAL_SPECIFICATIONS_v1.0.md"
 PREFIXES = (
-    "auth|account|authz|case|scan|design|approval|export|config|user|job|audit|landmark|frame|"
+    "auth|account|authz|case|scan|design|approval|export|config|users|user|job|audit|landmark|frame|"
     "measurement|prescription|review|report|session|ai|blob|definition|zone|cleanup"
 )
 TOKEN = re.compile(rf"\b(?:{PREFIXES})\.[a-z_]+(?:\.[a-z_]+)?\b")

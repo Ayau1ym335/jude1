@@ -764,6 +764,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Reviews */
+        get: operations["get_reviews"];
+        put?: never;
+        /** Post Review */
+        post: operations["post_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}": {
         parameters: {
             query?: never;
@@ -1822,6 +1840,68 @@ export interface components {
             code: string;
             /** Name Ru */
             name_ru: string;
+        };
+        /** Review */
+        Review: {
+            /**
+             * At Utc
+             * Format: date-time
+             */
+            at_utc: string;
+            /** Comment */
+            comment: string | null;
+            /** Review Id */
+            review_id: string;
+            /** Reviewer */
+            reviewer: string;
+            /** Reviewer Name */
+            reviewer_name?: string | null;
+            /** Users */
+            users: components["schemas"]["ReviewedAccount"][];
+        };
+        /** ReviewRequest */
+        ReviewRequest: {
+            /** Comment */
+            comment?: string | null;
+        };
+        /** ReviewStatus */
+        ReviewStatus: {
+            /** Days Since */
+            days_since: number | null;
+            /** Last Reviewed At */
+            last_reviewed_at: string | null;
+            /**
+             * Overdue
+             * @description No review yet, or more than overdue_after_days days ago
+             */
+            overdue: boolean;
+            /** Overdue After Days */
+            overdue_after_days: number;
+        };
+        /** ReviewedAccount */
+        ReviewedAccount: {
+            /** Display Name */
+            display_name: string;
+            /** Id */
+            id: string;
+            /**
+             * Last Login At
+             * @description Last sign-in, UTC (null: none recorded)
+             */
+            last_login_at: string | null;
+            /** Login */
+            login: string;
+            /** Role */
+            role: string;
+        };
+        /** Reviews */
+        Reviews: {
+            /**
+             * Reviews
+             * @description Newest first
+             */
+            reviews: components["schemas"]["Review"][];
+            status: components["schemas"]["ReviewStatus"];
         };
         /** ScanMetadata */
         ScanMetadata: {
@@ -5047,6 +5127,89 @@ export interface operations {
                 };
             };
             /** @description NAME_REQUIRED, IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REQUIRED */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_reviews: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reviews"];
+                };
+            };
+            /** @description Error (DS-24) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_review: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Required (428 IDEMPOTENCY_KEY_REQUIRED, checked after the session). UUID v4 chosen by the client per operation; send it again to retry (FN-API-01). */
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED, REQUEST_INVALID */
             422: {
                 headers: {
                     [name: string]: unknown;
