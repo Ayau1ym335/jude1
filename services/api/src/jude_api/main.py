@@ -24,6 +24,7 @@ from jude_api.domain.cas.routes import router as cases_router
 from jude_api.domain.cas.secondary_use import router as secondary_use_router
 from jude_api.domain.cfg.reason_categories import router as reason_categories_router
 from jude_api.domain.cfg.routes import router as config_router
+from jude_api.domain.iam.review import router as account_review_router
 from jude_api.domain.iam.routes import router as auth_router
 from jude_api.domain.iam.user_routes import router as users_router
 from jude_api.domain.scn.cleanup import completion_handlers as cleanup_completions
@@ -153,6 +154,7 @@ def create_app(
 
         app.include_router(wsk_router)
     app.include_router(auth_router)
+    app.include_router(account_review_router)  # before /users/{user_id}
     app.include_router(users_router)
     app.include_router(prescriptions_router)  # FN-CAS-07
     app.include_router(probe_router(metrics, readiness_checks))

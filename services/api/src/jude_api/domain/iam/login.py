@@ -156,6 +156,7 @@ def authenticate(
         _failed(conn, user, reason)
         return LoginRefused("BAD_CREDENTIALS")
     conn.execute("DELETE FROM governance.login_failure WHERE user_id = %s", (uid,))
+    conn.execute('UPDATE governance."user" SET last_login_at = %s WHERE id = %s', (now, uid))
     session_token, csrf_token = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     ui_session_id = uuid.uuid4().hex
     conn.execute(

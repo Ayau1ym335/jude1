@@ -366,6 +366,12 @@
         "FN-IAM-05"
       ],
       "reserved": false
+    },
+    "users.reviewed": {
+      "sources": [
+        "FN-IAM-06"
+      ],
+      "reserved": false
     }
   }
 }

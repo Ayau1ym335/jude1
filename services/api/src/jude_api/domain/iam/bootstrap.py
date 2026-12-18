@@ -15,6 +15,12 @@ the API. This command creates it on an operator's console:
 - It uses the same service as the API: named person, unique login, password policy, and one
   ``user.created`` audit event. The actor is user_id NULL with role ``system``.
 - Exit codes: 0 created (prints the new id), 1 refused, 2 usage.
+
+  jude-admin account-review-record [--review ID]
+
+prints a stored quarterly account review (the latest by default) as the Markdown record the
+clinic admin completes and signs (FN-IAM-06, TSK-IAM-06-O; runbook: docs/runbooks/FN-IAM-06.md).
+Exit codes: 0 printed, 1 no such review, 2 usage.
 """
 
 import argparse
@@ -22,6 +28,7 @@ import getpass
 import os
 import sys
 from typing import Final
+import uuid
 
 import psycopg
 
@@ -62,6 +69,10 @@ def main(argv: list[str] | None = None) -> int:
     first = sub.add_parser("create-first-admin", help="create the first clinic admin")
     first.add_argument("--login", required=True)
     first.add_argument("--display-name", required=True)
+    record = sub.add_parser(
+        "account-review-record", help="print a stored account review as the record to sign"
+    )
+    record.add_argument("--review", type=uuid.UUID, help="review id (default: the latest)")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -70,6 +81,8 @@ def main(argv: list[str] | None = None) -> int:
     if not url:
         sys.stderr.write("JUDE_DATABASE_URL must be set\n")
         return 2
+    if args.command == "account-review-record":
+        return _account_review_record(url, args.review)
     if sys.stdin.isatty():
         password = getpass.getpass("Password: ")
     else:
@@ -84,6 +97,20 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"refused: {exc}\n")
         return 1
     sys.stdout.write(new_id + "\n")
+    return 0
+
+
+def _account_review_record(url: str, review_id: uuid.UUID | None) -> int:
+    """FN-IAM-06: the stored review (the latest by default) as the record to file and sign."""
+    from jude_api.domain.iam.review import load_review, render_record
+
+    with psycopg.connect(url) as conn, conn.transaction():
+        conn.execute(f"SET LOCAL ROLE {APP_ROLE}")
+        review = load_review(conn, None if review_id is None else str(review_id))
+    if review is None:
+        sys.stderr.write("refused: no such account review\n")
+        return 1
+    sys.stdout.write(render_record(review))
     return 0
 
 
