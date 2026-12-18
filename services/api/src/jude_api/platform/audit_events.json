@@ -118,6 +118,12 @@
       ],
       "reserved": false
     },
+    "cleanup.op_changed": {
+      "sources": [
+        "FN-SCN-11"
+      ],
+      "reserved": false
+    },
     "config.approval_refused": {
       "sources": [
         "FN-CFG-03"

@@ -18,7 +18,7 @@ CATALOGUE = ROOT / "services/api/src/jude_api/platform/audit_events.json"
 FS = ROOT / "docs/design/FUNCTION_TECHNICAL_SPECIFICATIONS_v1.0.md"
 PREFIXES = (
     "auth|account|authz|case|scan|design|approval|export|config|user|job|audit|landmark|frame|"
-    "measurement|prescription|review|report|session|ai|blob|definition|zone"
+    "measurement|prescription|review|report|session|ai|blob|definition|zone|cleanup"
 )
 TOKEN = re.compile(rf"\b(?:{PREFIXES})\.[a-z_]+(?:\.[a-z_]+)?\b")
 RESERVED = {
@@ -30,6 +30,9 @@ NON_EVENTS = {
     "approval.geometry_sha": "column",
     "approval.reapproval_required": "column",
     "audit.csv": "endpoint path",
+    "cleanup.decimate": "op type",
+    "cleanup.fill_holes": "op type",
+    "cleanup.remove_faces": "op type",
     "job.status": "column",
     "scan.status": "column",
     "zone.normal_falloff": "op type",

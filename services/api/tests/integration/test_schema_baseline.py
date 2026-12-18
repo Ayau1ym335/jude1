@@ -62,6 +62,8 @@ EXPECTED_TABLES = {
     ("governance", "user"),
     ("governance", "login_failure"),
     ("governance", "session"),
+    # 0026_cleanup_ops (TSK-SCN-11-B)
+    ("geometry", "cleanup_op"),
 }
 SCHEMAS = {"clinical", "geometry", "governance", "data", "audit", "ops"}
 

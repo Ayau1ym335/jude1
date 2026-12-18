@@ -46,6 +46,13 @@ An upstream change supersedes everything built on it, in the same transaction (F
 - **Rules:** the three are set together (CHECK). Once set they are final: a trigger refuses any later change with `ILLEGAL_STATE`.
 - **Design versions** use their status `superseded` (0007). Approvals keep their record; their versions are no longer exportable.
 
+### Scan cleanup ops (`0026_cleanup_ops`, TSK-SCN-11-B)
+
+FN-SCN-11 records the technician's cleanup of a scan as ops replayed from scan_mm into scan_prepared (nothing is repaired silently):
+- **`geometry.cleanup_op`**: one row per op, keyed `(scan_id, seq)`: `type` (`cleanup.remove_faces`, `cleanup.fill_holes`, `cleanup.decimate`), `op_version`, `params` (a remove_faces op keeps the removed face ids, DATA-16), `enabled`, an undo mark (`undone_by`, `undone_at`: the op stays recorded, out of the chain) and the status of its last replay (`pending`, `ok`, `skipped`, `rejected`, `failed`, `not_run`) with `reason_code` and `report`. app_rw has SELECT, INSERT and UPDATE of the flag, undo and status columns only; rows are never deleted.
+- **`geometry.scan`**: `cleanup_job_id` (the current replay; an older result is discarded), `prepared_sha` (the scan_prepared artifact, or scan_mm itself while no op is enabled) and `cleanup_reason` (the code that stopped the last replay; the previous scan_prepared is kept).
+- A change supersedes what was built on the scan (FN-ANA-05, `cleanup_changed`) in the same transaction and is audited as `cleanup.op_changed`; so is each replay's outcome.
+
 ### Scan outcome: rescanned (`0025_scan_outcome_rescanned`, TSK-SCN-10-B)
 
 FN-SCN-10 tags a scan's outcome after the gate (`PUT /api/v1/scans/{id}/outcome`); `rescanned` carries its details on `geometry.scan`:
