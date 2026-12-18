@@ -73,6 +73,7 @@ testpaths = [
     "tools/licences/tests",
     "tools/vulns/tests",
     "tools/oracle/tests",
+    "scripts/ops/tests",
 ]
 # Seeded-violation self-test needs the JS toolchain; run it explicitly: pytest -m lint_selftest
 # Run explicitly: pytest -m integration (needs JUDE_TEST_ADMIN_URL; `just test-int` starts a server)
@@ -153,6 +154,7 @@ files = [
     "tools/contract",
     "tools/fixtures/src",
     "tools/fixtures/tests",
+    "scripts/ops",
 ]
 
 [[tool.mypy.overrides]]

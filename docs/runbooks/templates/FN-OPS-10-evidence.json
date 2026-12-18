@@ -1,0 +1,15 @@
+{
+  "deployment": "",
+  "commit": "",
+  "ci_run": "",
+  "evidence": {
+    "deployment_record": "",
+    "decision_record": "",
+    "tls_scan": "",
+    "erasure_test_record": "",
+    "backup_purge_record": "",
+    "backup_encryption": "",
+    "incident_procedure": "",
+    "tabletop_record": ""
+  }
+}
