@@ -2685,6 +2685,49 @@
         "title": "Published",
         "type": "object"
       },
+      "ReasonCategories": {
+        "additionalProperties": false,
+        "properties": {
+          "categories": {
+            "description": "In the configured order",
+            "items": {
+              "$ref": "#/components/schemas/ReasonCategory"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "config_version": {
+            "description": "Configuration version the list comes from",
+            "title": "Config Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "config_version",
+          "categories"
+        ],
+        "title": "ReasonCategories",
+        "type": "object"
+      },
+      "ReasonCategory": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name_ru": {
+            "title": "Name Ru",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name_ru"
+        ],
+        "title": "ReasonCategory",
+        "type": "object"
+      },
       "ScanMetadata": {
         "additionalProperties": false,
         "properties": {
@@ -6096,6 +6139,44 @@
           }
         },
         "summary": "Download Prescription"
+      }
+    },
+    "/api/v1/reason-categories": {
+      "get": {
+        "operationId": "get_reason_categories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReasonCategories"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "CONFIG_NOT_SET"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Error (DS-24)"
+          }
+        },
+        "summary": "Get Reason Categories"
       }
     },
     "/api/v1/scans/{scan_id}/case-confirmation": {
