@@ -1,8 +1,9 @@
 "use client";
 
-// Placeholder start page. Product screens are built under src/features/<mod> (TT-U tasks); the
-// application shell with navigation comes with TSK-UIX-01-U.
+// Start page (FN-UIX-01): the way into the work (the case list, a new case) and sign-out. The
+// other screens are in the header.
 import { useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { createJudeClient } from "@jude/contracts";
@@ -16,7 +17,14 @@ export default function HomePage() {
   return (
     <main>
       <h1>{t("home.heading")}</h1>
-      <p>{t("home.devNotice")}</p>
+      <ul>
+        <li>
+          <Link href="/cases">{t("home.cases")}</Link>
+        </li>
+        <li>
+          <Link href="/cases/new">{t("home.newCase")}</Link>
+        </li>
+      </ul>
       <LogoutButton client={client} onLoggedOut={() => router.push("/login")} />
     </main>
   );

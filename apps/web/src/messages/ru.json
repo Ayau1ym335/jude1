@@ -1,7 +1,6 @@
 {
   "app.title": "Jude",
   "home.heading": "Jude",
-  "home.devNotice": "Среда разработки. Только синтетические данные.",
   "login.title": "Вход",
   "login.login": "Логин",
   "login.password": "Пароль",
@@ -551,5 +550,11 @@
   "scn.outcome.superseding": "Повторный скан",
   "scn.outcome.chooseScan": "Выберите скан этого случая",
   "scn.outcome.save": "Записать итог",
-  "scn.outcome.afterGate": "Итог записывается после проверки качества."
+  "scn.outcome.afterGate": "Итог записывается после проверки качества.",
+  "nav.cases": "Случаи",
+  "nav.users": "Учётные записи",
+  "nav.audit": "Журнал аудита",
+  "nav.config": "Конфигурация",
+  "home.cases": "Список случаев",
+  "home.newCase": "Новый случай"
 }
