@@ -19,12 +19,14 @@ import {
   type CaseConfirmation,
   type Loaded,
 } from "./caseConfirmation";
+import { useScanRefresh } from "./scanRefresh";
 
 export function CaseConfirmationPanel({ client, scanId }: { client: JudeClient; scanId: string }) {
   const [view, setView] = useState<Loaded<CaseConfirmation>>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<Loaded<CaseConfirmation> | null>(null);
   const key = useRef(newIdempotencyKey()); // one statement per scan: kept across retries
+  const { changed } = useScanRefresh();
 
   useEffect(() => {
     let live = true;
@@ -42,7 +44,10 @@ export function CaseConfirmationPanel({ client, scanId }: { client: JudeClient; 
     const result = await confirmCase(client, scanId, key.current);
     setBusy(false);
     setAnswer(result);
-    if (result.kind === "ok") setView(result);
+    if (result.kind === "ok") {
+      setView(result);
+      changed();
+    }
   }
 
   if (view.kind === "loading") return null;

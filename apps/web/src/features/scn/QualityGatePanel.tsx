@@ -17,6 +17,7 @@ import { fetchContents, type CaseObject } from "../cas/cases";
 import { newIdempotencyKey } from "../cas/createCase";
 import { GateList } from "../uix/GateList";
 import { JobProgress } from "../uix/JobProgress";
+import { useScanRefresh } from "./scanRefresh";
 import {
   REASON_MAX_CHARS,
   REASON_MIN_CHARS,
@@ -94,6 +95,7 @@ export function QualityGatePanel({ client, scanId }: { client: JudeClient; scanI
   const [outcome, setOutcome] = useState<Answer<Outcome> | null>(null);
   const [categories, setCategories] = useState<Answer<ReasonCategories> | null>(null);
   const [reloads, setReloads] = useState(0);
+  const { tick, changed } = useScanRefresh();
 
   useEffect(() => {
     let live = true;
@@ -105,7 +107,7 @@ export function QualityGatePanel({ client, scanId }: { client: JudeClient; scanI
     return () => {
       live = false;
     };
-  }, [client, scanId, reloads]);
+  }, [client, scanId, reloads, tick]);
 
   useEffect(() => {
     let live = true;
@@ -120,7 +122,10 @@ export function QualityGatePanel({ client, scanId }: { client: JudeClient; scanI
   if (gate === null) return null;
   if (gate.kind !== "ok") return <FailureNotice failure={gate} />;
   const g = gate.value;
-  const reload = () => setReloads((n) => n + 1);
+  const reload = () => {
+    setReloads((n) => n + 1);
+    changed();
+  };
   const warned = (g.per_metric ?? []).filter((m) => m.result === "warn").map((m) => m.metric);
 
   return (

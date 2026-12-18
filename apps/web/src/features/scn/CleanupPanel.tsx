@@ -16,6 +16,7 @@ import { newIdempotencyKey } from "../cas/createCase";
 import { GateList } from "../uix/GateList";
 import { JobProgress } from "../uix/JobProgress";
 import { RegionSelection } from "../uix/RegionSelection";
+import { useScanRefresh } from "./scanRefresh";
 import {
   fetchCleanup,
   removeFaces,
@@ -48,6 +49,7 @@ function detail(op: CleanupOp): string {
 export function CleanupPanel({ client, scanId }: { client: JudeClient; scanId: string }) {
   const [view, setView] = useState<Answer<CleanupView> | null>(null);
   const [reloads, setReloads] = useState(0);
+  const { tick, changed } = useScanRefresh();
   const [selected, setSelected] = useState<number[]>([]);
   const [selectionRound, setSelectionRound] = useState(0); // a new mesh: a fresh selection
   const [busy, setBusy] = useState(false);
@@ -63,7 +65,7 @@ export function CleanupPanel({ client, scanId }: { client: JudeClient; scanId: s
     return () => {
       live = false;
     };
-  }, [client, scanId, reloads]);
+  }, [client, scanId, reloads, tick]);
 
   if (view === null) return null;
   if (view.kind === "refused") return <GateList error={view.error} />;
@@ -114,7 +116,10 @@ export function CleanupPanel({ client, scanId }: { client: JudeClient; scanId: s
               client={client}
               jobId={v.job_id}
               caseId={v.case_id}
-              onDone={() => setReloads((n) => n + 1)}
+              onDone={() => {
+                setReloads((n) => n + 1);
+                changed();
+              }}
             />
           )}
           {v.replay === "rejected" && (

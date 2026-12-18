@@ -15,6 +15,7 @@ import { DisplaySettingsNotice, DisplaySettingsProvider, Num, Time } from "../ui
 import { GateList } from "../uix/GateList";
 import { JobProgress } from "../uix/JobProgress";
 import { UNITS, confirmUnit, fetchUnit, type Loaded, type ScanUnit, type Unit } from "./unit";
+import { useScanRefresh } from "./scanRefresh";
 
 const UNIT_LABEL: Record<Unit, MessageKey> = {
   mm: "scn.unit.mm",
@@ -30,6 +31,7 @@ export function UnitPanel({ client, scanId }: { client: JudeClient; scanId: stri
   const [busy, setBusy] = useState(false);
   const [answer, setAnswer] = useState<Loaded<ScanUnit> | null>(null);
   const key = useRef(newIdempotencyKey());
+  const { tick, changed } = useScanRefresh();
 
   useEffect(() => {
     let live = true;
@@ -39,7 +41,7 @@ export function UnitPanel({ client, scanId }: { client: JudeClient; scanId: stri
     return () => {
       live = false;
     };
-  }, [client, scanId, reloads]);
+  }, [client, scanId, reloads, tick]);
 
   function choose(unit: Unit) {
     setChosen(unit);
@@ -79,7 +81,10 @@ export function UnitPanel({ client, scanId }: { client: JudeClient; scanId: stri
               client={client}
               jobId={u.job_id}
               caseId={u.case_id}
-              onDone={() => setReloads((n) => n + 1)}
+              onDone={() => {
+                setReloads((n) => n + 1);
+                changed();
+              }}
             />
           </div>
         ) : !u.case_confirmed ? (
