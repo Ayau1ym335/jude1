@@ -16,6 +16,7 @@ import { DisplaySettingsNotice, DisplaySettingsProvider, Num } from "../uix/disp
 import { GateList } from "../uix/GateList";
 import { JobProgress } from "../uix/JobProgress";
 import { COUNTS, FLAGS, fetchIntegrity, type Loaded } from "./integrity";
+import { useScanRefresh } from "./scanRefresh";
 
 type Shown =
   | (typeof COUNTS)[number]
@@ -56,6 +57,7 @@ function reasonText(code: string): string {
 export function IntegrityPanel({ client, scanId }: { client: JudeClient; scanId: string }) {
   const [view, setView] = useState<Loaded>({ kind: "loading" });
   const [reloads, setReloads] = useState(0);
+  const { tick, changed } = useScanRefresh();
 
   useEffect(() => {
     let live = true;
@@ -65,7 +67,7 @@ export function IntegrityPanel({ client, scanId }: { client: JudeClient; scanId:
     return () => {
       live = false;
     };
-  }, [client, scanId, reloads]);
+  }, [client, scanId, reloads, tick]);
 
   if (view.kind === "loading") return null;
   if (view.kind === "refused") return <GateList error={view.error} />;
@@ -87,7 +89,10 @@ export function IntegrityPanel({ client, scanId }: { client: JudeClient; scanId:
             client={client}
             jobId={v.job_id}
             caseId={v.case_id}
-            onDone={() => setReloads((n) => n + 1)}
+            onDone={() => {
+              setReloads((n) => n + 1);
+              changed();
+            }}
           />
         )}
         {v.state === "failed" && (
