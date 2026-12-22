@@ -3,6 +3,7 @@ object? (TD-13, TQ-03, MA-05; SEC-08, FR-011.) Run only against a SCRATCH Supaba
 
     uv run python infra/experiments/x07/probe.py immutability OUT_DIR
     uv run python infra/experiments/x07/probe.py export OUT_DIR   (for backup_drill.sh)
+    uv run python infra/experiments/x07/probe.py summarise OUT_DIR   (recompute summary.json)
 
 Environment (no defaults; the probe refuses to start without every one):
 
@@ -12,6 +13,13 @@ Environment (no defaults; the probe refuses to start without every one):
     X07_BUCKET          a bucket created for this experiment
     X07_RUNS            number of runs (the protocol uses 20)
     X07_CONFIRM         must be exactly "scratch project, synthetic data only"
+
+Optional:
+
+    X07_APP_APIKEY      the project API key sent as ``apikey`` with X07_APP_KEY, when
+                        X07_APP_KEY is a user's access token (a JWT is not an API key)
+    X07_LABEL           a label mixed into the synthetic bytes, so that each series
+                        (run1, run2, ...) stores fresh objects
 
 Safety: the probe refuses to run if X07_URL equals SUPABASE_URL (the configured project) and
 uploads synthetic bytes only. Every attempt is recorded, whether it was refused or allowed,
@@ -65,7 +73,8 @@ def call(env: dict[str, str], key: str, method: str, path: str, *, body: bytes |
     """One Storage REST call; (status, body, seconds). Errors are answers, not exceptions."""
     req = urllib.request.Request(  # noqa: S310 - https only, checked in settings()
         f"{env['X07_URL'].rstrip('/')}/storage/v1{path}", data=body, method=method,
-        headers={"Authorization": f"Bearer {key}", "apikey": key, **(headers or {})},
+        headers={"Authorization": f"Bearer {key}", "apikey": apikey(env, key),
+                 **(headers or {})},
     )  # fmt: skip
     start = time.perf_counter()
     try:
@@ -73,6 +82,13 @@ def call(env: dict[str, str], key: str, method: str, path: str, *, body: bytes |
             return resp.status, resp.read(), time.perf_counter() - start
     except urllib.error.HTTPError as err:
         return err.code, err.read(), time.perf_counter() - start
+    except (urllib.error.URLError, OSError):  # connection reset or timeout: no answer
+        return 0, b"", time.perf_counter() - start
+
+
+def apikey(env: dict[str, str], key: str) -> str:
+    app_apikey = os.environ.get("X07_APP_APIKEY")
+    return app_apikey if app_apikey and key == env["X07_APP_KEY"] else key
 
 
 def sha256(data: bytes) -> str:
@@ -86,7 +102,9 @@ def key_of(data: bytes) -> str:
 
 def payload(run: int, part: str) -> bytes:
     """Synthetic, deterministic bytes (no patient data, no randomness)."""
-    return (f"X-07 synthetic object run={run} part={part} ".encode() * 4096)[: 64 * 1024]
+    label = os.environ.get("X07_LABEL", "")
+    text = f"X-07 synthetic object {label} run={run} part={part} "
+    return (text.encode() * 4096)[: 64 * 1024]
 
 
 def put(env: dict[str, str], key: str, data: bytes, *, upsert: bool | None = None,
@@ -100,7 +118,8 @@ def put(env: dict[str, str], key: str, data: bytes, *, upsert: bool | None = Non
 
 
 def intact(env: dict[str, str], key: str, sha: str) -> bool:
-    status, body, _ = call(env, env["X07_APP_KEY"], "GET",
+    # read with the admin key: a restricted credential's SELECT policy must not hide a change
+    status, body, _ = call(env, env["X07_ADMIN_KEY"], "GET",
                            f"/object/authenticated/{env['X07_BUCKET']}/{key}")  # fmt: skip
     return status == 200 and sha256(body) == sha
 
@@ -185,11 +204,23 @@ def summarise(out: Path) -> None:
             "median_s": round(statistics.median(secs), 6) if secs else None,
             "p95_s": round(p95(secs), 6) if secs else None,
         }
-    verdict = all(v["allowed"] == 0 and v["original_intact_after"] == v["runs"]
+    # The stored bytes decide, not the status: a batch delete that row-level security filters
+    # answers 200 with an empty list and deletes nothing. ``allowed`` (2xx) stays reported.
+    verdict = all(v["runs"] > 0 and v["original_intact_after"] == v["runs"]
                   for v in summary.values())  # fmt: skip
     (out / "summary.json").write_text(json.dumps(
         {"attempts": summary, "app_credential_cannot_change_objects": verdict}, indent=2) + "\n",
         encoding="utf-8")  # fmt: skip
+
+
+def read(env: dict[str, str], method: str, path: str, **kw: Any) -> tuple[int, bytes]:
+    """An admin read for the export, tried up to three times while there is no answer."""
+    for attempt_no in range(3):
+        status, body, _ = call(env, env["X07_ADMIN_KEY"], method, path, **kw)
+        if status != 0:
+            break
+        time.sleep(2 * (attempt_no + 1))
+    return status, body
 
 
 def export(out: Path) -> None:
@@ -197,27 +228,29 @@ def export(out: Path) -> None:
     env = settings()
     out.mkdir(parents=True, exist_ok=True)
     body = json.dumps({"prefix": "", "limit": 10000}).encode()
-    status, listing, _ = call(env, env["X07_ADMIN_KEY"], "POST",
-                              f"/object/list/{env['X07_BUCKET']}", body=body,
-                              headers={"Content-Type": "application/json"})  # fmt: skip
+    status, listing = read(env, "POST", f"/object/list/{env['X07_BUCKET']}", body=body,
+                           headers={"Content-Type": "application/json"})  # fmt: skip
     if status != 200:
         sys.exit(f"x07: listing the bucket answered {status}")
     for folder in json.loads(listing):
         prefix = folder["name"]
-        status, inner, _ = call(env, env["X07_ADMIN_KEY"], "POST",
-                                f"/object/list/{env['X07_BUCKET']}",
-                                body=json.dumps({"prefix": prefix, "limit": 10000}).encode(),
-                                headers={"Content-Type": "application/json"})  # fmt: skip
+        status, inner = read(env, "POST", f"/object/list/{env['X07_BUCKET']}",
+                             body=json.dumps({"prefix": prefix, "limit": 10000}).encode(),
+                             headers={"Content-Type": "application/json"})  # fmt: skip
         for obj in json.loads(inner) if status == 200 else []:
+            if obj.get("id") is None:  # a deeper folder (e.g. moved/<run>/): not content-addressed
+                continue
             key = f"{prefix}/{obj['name']}"
-            status, data, _ = call(env, env["X07_ADMIN_KEY"], "GET",
-                                   f"/object/authenticated/{env['X07_BUCKET']}/{key}")  # fmt: skip
-            if status == 200:
-                (out / prefix).mkdir(parents=True, exist_ok=True)
-                (out / key).write_bytes(data)
+            status, data = read(env, "GET",
+                                f"/object/authenticated/{env['X07_BUCKET']}/{key}")  # fmt: skip
+            if status != 200:
+                sys.exit(f"x07: reading {key} answered {status}: the export is incomplete")
+            (out / prefix).mkdir(parents=True, exist_ok=True)
+            (out / key).write_bytes(data)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("immutability", "export"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("immutability", "export", "summarise"):
         sys.exit(__doc__)
-    {"immutability": immutability, "export": export}[sys.argv[1]](Path(sys.argv[2]))
+    {"immutability": immutability, "export": export,
+     "summarise": summarise}[sys.argv[1]](Path(sys.argv[2]))  # fmt: skip
