@@ -1,0 +1,54 @@
+{
+  "attempts": {
+    "upsert_false": {
+      "runs": 20,
+      "allowed": 0,
+      "original_intact_after": 20,
+      "median_s": 0.989668,
+      "p95_s": 1.939174
+    },
+    "upsert_true": {
+      "runs": 20,
+      "allowed": 0,
+      "original_intact_after": 20,
+      "median_s": 0.933345,
+      "p95_s": 1.477749
+    },
+    "update_put": {
+      "runs": 20,
+      "allowed": 0,
+      "original_intact_after": 20,
+      "median_s": 1.128456,
+      "p95_s": 1.640166
+    },
+    "move": {
+      "runs": 20,
+      "allowed": 0,
+      "original_intact_after": 20,
+      "median_s": 0.908619,
+      "p95_s": 1.416509
+    },
+    "copy_over": {
+      "runs": 20,
+      "allowed": 0,
+      "original_intact_after": 20,
+      "median_s": 1.061079,
+      "p95_s": 1.567301
+    },
+    "delete_one": {
+      "runs": 20,
+      "allowed": 0,
+      "original_intact_after": 20,
+      "median_s": 0.913029,
+      "p95_s": 1.656226
+    },
+    "delete_batch": {
+      "runs": 20,
+      "allowed": 20,
+      "original_intact_after": 20,
+      "median_s": 0.914092,
+      "p95_s": 1.498783
+    }
+  },
+  "app_credential_cannot_change_objects": true
+}
