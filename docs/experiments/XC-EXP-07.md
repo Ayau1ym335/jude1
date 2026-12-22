@@ -1,11 +1,11 @@
 # XC-EXP-07 — X-07 Supabase Storage immutability and backup/restore
 
-| Field               | Value                                                                                                                                                                                                                                                            |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Task                | XC-EXP-07 (X-07): evidence for TD-13, TQ-03, MA-05                                                                                                                                                                                                               |
-| Requirements        | SEC-08, FR-011, SEC-11                                                                                                                                                                                                                                           |
-| Decision it informs | IDR-07 (deployment and backup), and through it XC-FND-08 (the Supabase blob store, IF-04)                                                                                                                                                                        |
-| Status              | **Run on 2026-12-22; decision proposed (section 6), awaiting the engineering lead's sign-off.** Run on a scratch project and an R2 bucket the product owner created for X-07. The project in the local `.env.supabase` was not used (product owner, 2026-12-18). |
+| Field               | Value                                                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Task                | XC-EXP-07 (X-07): evidence for TD-13, TQ-03, MA-05                                                                                                                                                                                     |
+| Requirements        | SEC-08, FR-011, SEC-11                                                                                                                                                                                                                 |
+| Decision it informs | IDR-07 (deployment and backup), and through it XC-FND-08 (the Supabase blob store, IF-04)                                                                                                                                              |
+| Status              | **Run on 2026-12-22; decision (section 6) signed off on 2026-12-22.** Run on a scratch project and an R2 bucket the product owner created for X-07. The project in the local `.env.supabase` was not used (product owner, 2026-12-18). |
 
 ## 1. Questions
 
@@ -117,13 +117,13 @@ Verdict: **the encrypted restic backup at another provider restores the bucket b
 
 ## 5. Hosts
 
-| Item             | Value                                                                                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Probe host       | Windows 11 (10.0.26300), Python 3.14.3 (run 1) and 3.12.3 (run 2), at the product owner's site                                                        |
-| Supabase Storage | `1.112.1` (from `env.json`)                                                                                                                           |
-| Project region   | _to be confirmed by the product owner_ (IDR-07 asks for the production region)                                                                        |
-| restic           | 0.20.0 (windows/amd64)                                                                                                                                |
-| Backup target    | Cloudflare R2, bucket `backup-drill` (another provider than Supabase), restic repository encrypted with a random password kept outside the repository |
+| Item             | Value                                                                                                                                                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probe host       | Windows 11 (10.0.26300), Python 3.14.3 (run 1) and 3.12.3 (run 2), at the product owner's site                                                                                                                 |
+| Supabase Storage | `1.112.1` (from `env.json`)                                                                                                                                                                                    |
+| Project region   | ap-northeast-1, Northeast Asia (Tokyo), as stated by the product owner. IDR-07 requires the container host in the same region as the Supabase project; data residency (LQ-03) is deferred by the owner (OD-07) |
+| restic           | 0.20.0 (windows/amd64)                                                                                                                                                                                         |
+| Backup target    | Cloudflare R2, bucket `backup-drill` (another provider than Supabase), restic repository encrypted with a random password kept outside the repository                                                          |
 
 ## 6. Decision proposal (for the engineering lead)
 
@@ -142,4 +142,4 @@ A test in XC-FND-08 repeats the run 2 attempts against the adapter's credential 
 
 ## 7. Sign-off
 
-Engineering lead: _pending (after the run)_.
+Signed off on 2026-12-22 by the engineering lead (Ayau1ym335), in the development session: the decision proposed in section 6 is accepted for XC-FND-08.
