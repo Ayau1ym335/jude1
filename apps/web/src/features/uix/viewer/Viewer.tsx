@@ -63,8 +63,9 @@ function defaultRenderer(canvas: HTMLCanvasElement): ViewerRenderer | null {
 
 const NO_OVERLAYS: readonly Overlay[] = [];
 const CLICK_SLOP_PX = 4; // a click, not a drag: a UI gesture threshold
-const MESH_COLOUR = 0xd8c3a5;
-const HIGHLIGHT_COLOUR = 0x2a7ab8;
+// theme (globals.css): 3D material in --blood; the selection in --bg stands out on it
+const MESH_COLOUR = 0x8a0303;
+const HIGHLIGHT_COLOUR = 0xf5f5f7;
 const LASSO_STEP_PX = 2; // record a lasso point every 2 px of pointer travel: drawing resolution
 const NO_FACES: readonly number[] = [];
 
