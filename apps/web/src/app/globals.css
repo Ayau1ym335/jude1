@@ -1,0 +1,434 @@
+/* Jude visual identity (TSK-UIX-01-U). Four colours from the product owner; everything else is
+   derived from them. The screens are semantic HTML, so this sheet styles elements and ARIA roles
+   rather than adding classes to every component. */
+
+:root {
+  --bg: #f5f5f7; /* page background */
+  --ink: #342727; /* main text, outlines, navigator lines */
+  --red: #b02322; /* accent: active station, cursor, path, links */
+  --blood: #8a0303; /* deep accent: progress, 3D materials, hover */
+
+  --surface: #ffffff;
+  --ink-muted: rgb(52 39 39 / 70%);
+  --line: rgb(52 39 39 / 16%);
+  --line-strong: rgb(52 39 39 / 32%);
+  --red-tint: rgb(176 35 34 / 7%);
+  --ink-tint: rgb(52 39 39 / 5%);
+
+  --font-text: var(--font-sans, "Inter"), system-ui, sans-serif;
+  --font-code: var(--font-mono, "Roboto Mono"), ui-monospace, monospace;
+
+  --radius: 4px;
+  --gap: 16px;
+  color-scheme: light;
+  accent-color: var(--red);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.5;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--red);
+  color: var(--surface);
+}
+
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* --- shell ----------------------------------------------------------------------------------- */
+
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+body > header nav {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 10px var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 4px 20px;
+  flex-wrap: wrap;
+}
+
+body > header nav a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 500;
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+}
+
+body > header nav a:hover {
+  color: var(--blood);
+}
+
+body > header nav a[aria-current="page"] {
+  color: var(--red);
+  border-bottom-color: var(--red);
+}
+
+body > header nav a[data-home] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  border-bottom: 0;
+}
+
+[data-logo] {
+  color: var(--red);
+  flex: none;
+}
+
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px var(--gap) 48px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+/* --- text ------------------------------------------------------------------------------------ */
+
+h1,
+h2,
+h3 {
+  margin: 0 0 8px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 650;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 8px;
+}
+
+a {
+  color: var(--red);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--blood);
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-code);
+  font-size: 0.88em;
+}
+
+code {
+  overflow-wrap: anywhere;
+}
+
+pre {
+  margin: 0;
+  padding: 12px;
+  background: var(--ink-tint);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+small {
+  color: var(--ink-muted);
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: var(--gap) 0;
+}
+
+/* --- panels ---------------------------------------------------------------------------------- */
+
+main > section,
+main > form,
+main > article,
+main > div > section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+
+section section {
+  margin-top: 12px;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+}
+
+dt {
+  color: var(--ink-muted);
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+ul,
+ol {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+details {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+/* --- tables ---------------------------------------------------------------------------------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 8px;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+thead th {
+  color: var(--ink-muted);
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+tbody th {
+  font-weight: 500;
+}
+
+tbody tr:hover {
+  background: var(--ink-tint);
+}
+
+/* --- forms ----------------------------------------------------------------------------------- */
+
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin: 0 0 12px;
+}
+
+legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+label {
+  font-weight: 500;
+  margin-inline-end: 8px;
+}
+
+/* the screens put labels, fields and buttons side by side: keep them apart and aligned */
+input,
+select,
+textarea,
+button {
+  vertical-align: middle;
+  margin-block: 2px;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select,
+button {
+  margin-inline-end: 12px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  margin: 0 6px 0 0;
+  width: 15px;
+  height: 15px;
+}
+
+input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]),
+select,
+textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  padding: 7px 10px;
+  max-width: 100%;
+}
+
+input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]):hover,
+select:hover,
+textarea:hover {
+  border-color: var(--ink);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 0;
+  border-color: var(--red);
+}
+
+textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+}
+
+input[type="file"] {
+  font: inherit;
+}
+
+input[type="file"]::file-selector-button {
+  font: inherit;
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+button,
+input[type="submit"] {
+  font: inherit;
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--red);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 7px 16px;
+  cursor: pointer;
+}
+
+button:hover,
+input[type="submit"]:hover {
+  background: var(--blood);
+  border-color: var(--blood);
+}
+
+button:disabled,
+input[type="submit"]:disabled {
+  cursor: not-allowed;
+  color: var(--ink-muted);
+  background: var(--ink-tint);
+  border-color: var(--line);
+}
+
+/* --- states ---------------------------------------------------------------------------------- */
+
+[role="alert"] {
+  border-left: 3px solid var(--blood);
+  background: var(--red-tint);
+  padding: 8px 12px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+[role="status"] {
+  color: var(--ink-muted);
+}
+
+progress {
+  accent-color: var(--blood);
+  width: 100%;
+  max-width: 360px;
+  height: 6px;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--ink-tint);
+  border-radius: 3px;
+}
+
+progress::-webkit-progress-value {
+  background: var(--blood);
+  border-radius: 3px;
+}
+
+progress::-moz-progress-bar {
+  background: var(--blood);
+}
+
+/* the 3D viewer fills its host */
+canvas {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
