@@ -78,7 +78,7 @@ def the_mesh() -> MeshArrays:
 
 def artifact(url: str, store: Any, kind: str = "scan_mm", *, display_only: bool = False) -> str:
     data = encode_mesh(the_mesh())
-    sha = store.put(data) if not display_only else store.put(data + b" ")
+    sha = store.put(data if not display_only else data + b" ", bucket="artifacts")
     with psycopg.connect(url) as c:
         c.execute("""INSERT INTO data.artifact (case_id, sha256, kind, frame, units, display_only,
                                                 bucket, size_bytes)
