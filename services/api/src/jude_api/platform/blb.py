@@ -17,8 +17,9 @@ stores job outputs; TSK-UIX-02-B) and are re-exported here.
 - ``FilesystemBlobStore``: the IF-04 test adapter (keys ``blobs/aa/bb/<sha>``, files read-only).
 - ``HttpBlobStore``: the dev/test storage service (``tools/storage_fake``, compose
   ``JUDE_STORAGE_URL``). It verifies the hash on PUT and refuses DELETE.
-- The Supabase Storage (S3 protocol) adapter, with the kind-to-bucket mapping of DS-19, comes
-  with XC-FND-08 (M1). It has to keep the same guarantees, as checked by X-07.
+- ``SupabaseBlobStore``: Supabase Storage, the deployed store (XC-FND-08). Objects go to the
+  DS-19 bucket the caller records in ``data.artifact.bucket``; the store signs in as a storage
+  account that may only insert and read (X-07). ``JUDE_BLOB_STORE`` selects the adapter.
 
 ``get`` re-hashes what it reads, so a corrupted object never reaches a caller as valid data.
 Case-scoped retrieval is FN-BLB-02.
@@ -29,10 +30,10 @@ unreferenced content-addressed object: harmless, and visible to re-verification 
 """
 
 import logging
-import os
 
 from jude_api.platform.errors import ApiError
 from jude_platform.blobs import (
+    BUCKETS,
     CHUNK,
     SHA256_RE,
     SPOOL_MAX,
@@ -40,12 +41,16 @@ from jude_platform.blobs import (
     BlobNotFoundError,
     BlobStore,
     BlobStoreUnavailableError,
+    Bucket,
     Data,
     FilesystemBlobStore,
     HttpBlobStore,
+    SupabaseBlobStore,
+    blob_store_from_env,
 )
 
 __all__ = [
+    "BUCKETS",
     "CHUNK",
     "SHA256_RE",
     "SPOOL_MAX",
@@ -53,9 +58,11 @@ __all__ = [
     "BlobNotFoundError",
     "BlobStore",
     "BlobStoreUnavailableError",
+    "Bucket",
     "Data",
     "FilesystemBlobStore",
     "HttpBlobStore",
+    "SupabaseBlobStore",
     "blob_store",
     "put_blob",
 ]
@@ -65,13 +72,14 @@ log = logging.getLogger("jude_api.blb")
 
 def blob_store() -> BlobStore:
     """The deployment's store (dependency; overridden in tests)."""
-    return HttpBlobStore(os.environ["JUDE_STORAGE_URL"])
+    return blob_store_from_env()
 
 
-def put_blob(store: BlobStore, data: Data) -> str:
-    """FN-BLB-01: store ``data`` once, return its SHA-256; 503 STORAGE_UNAVAILABLE on failure."""
+def put_blob(store: BlobStore, data: Data, *, bucket: Bucket) -> str:
+    """FN-BLB-01: store ``data`` once in ``bucket``, return its SHA-256; 503 STORAGE_UNAVAILABLE
+    on failure."""
     try:
-        return store.put(data)
+        return store.put(data, bucket=bucket)
     except BlobStoreUnavailableError:
         log.warning("blob.store_unavailable")  # no key, no bytes, no file name
         raise ApiError("STORAGE_UNAVAILABLE") from None

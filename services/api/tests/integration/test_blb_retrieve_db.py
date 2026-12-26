@@ -118,7 +118,7 @@ def hold(url: str, case: str) -> tuple[Any, ...]:
 
 def test_completion_criterion_blob_of_another_case_is_403(url: str, tmp_path: Path) -> None:
     store = FilesystemBlobStore(tmp_path)
-    sha = store.put(SCAN)
+    sha = store.put(SCAN, bucket="scans")
     link(url, CASE_B, sha)
     r = client(url, store, frozenset({CASE_A})).get(f"{BLOBS_PREFIX}/{sha}")
     assert (r.status_code, r.json()["error"]) == (403, "ROLE_FORBIDDEN")
@@ -138,7 +138,7 @@ def test_accessible_blob_is_served_with_etag_and_a_committed_read_event(
     url: str, tmp_path: Path
 ) -> None:
     store = FilesystemBlobStore(tmp_path)
-    sha = store.put(SCAN)
+    sha = store.put(SCAN, bucket="scans")
     link(url, CASE_A, sha)
     r = client(url, store, frozenset({CASE_A})).get(f"{BLOBS_PREFIX}/{sha}")
     assert r.status_code == 200 and r.content == SCAN
@@ -150,7 +150,7 @@ def test_accessible_blob_is_served_with_etag_and_a_committed_read_event(
 
 def test_a_blob_in_two_cases_is_logged_against_the_accessible_one(url: str, tmp_path: Path) -> None:
     store = FilesystemBlobStore(tmp_path)
-    sha = store.put(SCAN)
+    sha = store.put(SCAN, bucket="scans")
     link(url, CASE_A, sha)
     link(url, CASE_B, sha, kind="positive")
     r = client(url, store, frozenset({CASE_B})).get(f"{BLOBS_PREFIX}/{sha}")
@@ -163,7 +163,7 @@ def test_a_blob_in_two_cases_is_logged_against_the_accessible_one(url: str, tmp_
 
 def test_prescription_files_are_not_served_here(url: str, tmp_path: Path) -> None:
     store = FilesystemBlobStore(tmp_path)
-    sha = store.put(b"synthetic prescription document")
+    sha = store.put(b"synthetic prescription document", bucket="prescriptions")
     link(url, CASE_A, sha, kind="prescription_file")
     r = client(url, store, frozenset({CASE_A})).get(f"{BLOBS_PREFIX}/{sha}")
     assert r.status_code == 403  # read through FN-CAS-07, from its own bucket
@@ -200,7 +200,7 @@ def test_blob_missing_holds_every_linked_case(url: str, tmp_path: Path) -> None:
 
 def test_corrupted_object_is_an_integrity_incident(url: str, tmp_path: Path) -> None:
     store = FilesystemBlobStore(tmp_path)
-    sha = store.put(SCAN)
+    sha = store.put(SCAN, bucket="scans")
     path = store.path(sha)
     path.chmod(0o644)
     path.write_bytes(SCAN + b"x")  # the stored bytes no longer hash to their key

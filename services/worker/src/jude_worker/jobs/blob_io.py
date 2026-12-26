@@ -16,6 +16,9 @@ The handler runs confined (no files, no network: XC-FND-09), so the worker moves
 3. **After** an OK outcome, the parent stores each encoded output (content-addressed, put is
    idempotent) and adds ``output_blobs`` to the job result: output name -> SHA-256, format
    and size. The domain change that references them is the completion handler's (FN-JOB-04).
+   The format decides the DS-19 bucket (``FORMAT_BUCKETS``): meshes are ``artifacts``, the
+   export STL and its manifest are ``exports``. A format without a bucket is refused, so a new
+   job type has to say where its files belong.
 
 Failures:
 - an input that is missing or fails its hash check fails the job with BLOB_MISSING (no retry:
@@ -31,13 +34,19 @@ from typing import Any, Final
 from jude_kernel.core import MeshArrays, OpResult
 from jude_kernel.core.jarr import encode_mesh
 from jude_kernel.k06_ops.display_lod import encode_display_mesh
-from jude_platform.blobs import BlobIntegrityError, BlobNotFoundError, BlobStore
+from jude_platform.blobs import BlobIntegrityError, BlobNotFoundError, BlobStore, Bucket
 
 INPUT_BLOBS: Final = "input_blobs"
 DISPLAY_SCALAR: Final = "display_scalar"
 FORMAT_MESH: Final = "jude-mesh/1"
 FORMAT_ARR: Final = "jude-arr/1"
 BLOB_MISSING: Final = "BLOB_MISSING"
+FORMAT_BUCKETS: Final[Mapping[str, Bucket]] = MappingProxyType({
+    FORMAT_MESH: "artifacts",
+    FORMAT_ARR: "artifacts",
+    "stl-binary": "exports",
+    "jude-manifest/0.1": "exports",
+})  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -88,8 +97,13 @@ def encode_outputs(
 def store_outputs(
     store: BlobStore, encoded: Mapping[str, tuple[str, bytes]]
 ) -> dict[str, dict[str, Any]]:
-    """Put every encoded output; the ``output_blobs`` entry of the job result."""
+    """Put every encoded output in its format's bucket; the ``output_blobs`` entry of the job
+    result."""
+    unknown = sorted({fmt for fmt, _ in encoded.values()} - set(FORMAT_BUCKETS))
+    if unknown:
+        raise ValueError(f"no bucket for output format(s) {unknown}")
     return {
-        name: {"sha256": store.put(data), "format": fmt, "size_bytes": len(data)}
+        name: {"sha256": store.put(data, bucket=FORMAT_BUCKETS[fmt]), "format": fmt,
+               "size_bytes": len(data)}
         for name, (fmt, data) in sorted(encoded.items())
-    }
+    }  # fmt: skip

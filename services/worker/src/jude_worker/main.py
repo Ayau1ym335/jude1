@@ -15,6 +15,7 @@ import psycopg
 import jude_kernel
 from jude_kernel.core.result import IMAGE_DIGEST_RE
 from jude_platform.blobs import blob_store_from_env
+from jude_platform.dbconn import connect_timeout_s
 from jude_platform.logs import configure_logging
 from jude_worker.jobs.executor import ForkExecutor, Handler, Limits
 from jude_worker.jobs.handlers import make_handlers
@@ -24,7 +25,6 @@ from jude_worker.kernel_warmup import warm_up
 
 log = logging.getLogger("jude_worker")
 
-DB_CONNECT_TIMEOUT_S = 2
 HEALTH_PATH = "/healthz"
 
 DbCheck = Callable[[], None]
@@ -33,7 +33,7 @@ DbCheck = Callable[[], None]
 def postgres_check() -> None:
     """Raise if Postgres is not reachable. Reads JUDE_DATABASE_URL."""
     url = os.environ["JUDE_DATABASE_URL"]
-    with psycopg.connect(url, connect_timeout=DB_CONNECT_TIMEOUT_S) as conn:
+    with psycopg.connect(url, connect_timeout=connect_timeout_s()) as conn:
         conn.execute("SELECT 1")
 
 
