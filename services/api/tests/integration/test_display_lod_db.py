@@ -67,7 +67,7 @@ def url(migrated_url: str, seed_user: Callable[..., None]) -> Iterator[str]:
 def source(url: str, store: FilesystemBlobStore, case: str = CASE_A, level: int = 4) -> str:
     v, f = icosphere(level, 75.0)
     data = encode_mesh(MeshArrays.create(v, f, frame=Frame.F_ANAT))
-    sha = store.put(data)
+    sha = store.put(data, bucket="artifacts")
     with psycopg.connect(url) as c:
         c.execute(
             """INSERT INTO data.artifact (case_id, sha256, kind, frame, units, display_only,

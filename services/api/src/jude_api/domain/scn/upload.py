@@ -93,7 +93,7 @@ def record_upload(
     if size == 0:
         raise ApiError("FILE_EMPTY")
     body.seek(0)
-    sha = put_blob(store, body)
+    sha = put_blob(store, body, bucket="scans")
     row = conn.execute(
         """
         INSERT INTO geometry.scan (case_id, status, original_sha, file_name, size_bytes,

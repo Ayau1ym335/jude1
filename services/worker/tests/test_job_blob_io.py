@@ -20,7 +20,7 @@ import pytest
 from jude_fixtures.geometry import icosphere
 from jude_kernel.core import Frame, KernelContractError, MeshArrays, decode_mesh, encode_mesh
 from jude_kernel.k06_ops.display_lod import decode_display_mesh, display_lod
-from jude_platform.blobs import BlobIntegrityError, BlobNotFoundError, FilesystemBlobStore
+from jude_platform.blobs import BlobIntegrityError, BlobNotFoundError, Bucket, FilesystemBlobStore
 from jude_worker.jobs.blob_io import (
     DISPLAY_SCALAR,
     FORMAT_ARR,
@@ -47,11 +47,13 @@ class DictStore:
 
     def __init__(self) -> None:
         self.objects: dict[str, bytes] = {}
+        self.buckets: dict[str, str] = {}
         self.corrupt: set[str] = set()
 
-    def put(self, data: Any) -> str:
+    def put(self, data: Any, *, bucket: Bucket) -> str:
         sha = hashlib.sha256(data).hexdigest()
         self.objects.setdefault(sha, bytes(data))
+        self.buckets.setdefault(sha, bucket)
         return sha
 
     def exists(self, sha: str) -> bool:
@@ -66,7 +68,7 @@ class DictStore:
 
 
 def job(store: DictStore, mesh: MeshArrays, params: Mapping[str, Any]) -> Mapping[str, Any]:
-    sha = store.put(encode_mesh(mesh))
+    sha = store.put(encode_mesh(mesh), bucket="artifacts")
     return load_inputs(store, {"inputs": [sha], "params": dict(params)})
 
 
@@ -75,7 +77,7 @@ def job(store: DictStore, mesh: MeshArrays, params: Mapping[str, Any]) -> Mappin
 
 def test_inputs_are_loaded_verified_and_read_only(tmp_path: Any) -> None:
     store = FilesystemBlobStore(tmp_path)
-    a, b = store.put(b"first input"), store.put(b"second input")
+    a, b = store.put(b"first input", bucket="scans"), store.put(b"second input", bucket="scans")
     payload = {"inputs": [a, b, a], "params": {}}
     loaded = load_inputs(store, payload)
     assert dict(loaded[INPUT_BLOBS]) == {a: b"first input", b: b"second input"}
@@ -87,7 +89,7 @@ def test_inputs_are_loaded_verified_and_read_only(tmp_path: Any) -> None:
 
 def test_missing_or_corrupted_input_never_reaches_the_handler() -> None:
     store = DictStore()
-    sha = store.put(b"stored")
+    sha = store.put(b"stored", bucket="artifacts")
     with pytest.raises(InputBlobMissingError):
         load_inputs(store, {"inputs": ["f" * 64]})
     store.corrupt.add(sha)
@@ -206,3 +208,22 @@ def test_registry_and_inline_executor_run_it() -> None:
                                lambda: True)  # fmt: skip
     assert out.kind == "ok" and out.envelope is not None
     assert out.envelope["report"]["faces"] <= 400
+
+
+def test_outputs_go_to_the_bucket_of_their_format() -> None:
+    # XC-FND-08: meshes are artifacts; the export STL and manifest are exports (DS-19)
+    store = DictStore()
+    out = store_outputs(store, {
+        "positive": (FORMAT_ARR, b"arr"), "display_lod": (FORMAT_MESH, b"mesh"),
+        "export_stl": ("stl-binary", b"stl"), "manifest": ("jude-manifest/0.1", b"{}"),
+    })  # fmt: skip
+    where = {name: store.buckets[entry["sha256"]] for name, entry in out.items()}
+    assert where == {"display_lod": "artifacts", "export_stl": "exports",
+                     "manifest": "exports", "positive": "artifacts"}  # fmt: skip
+
+
+def test_an_output_format_without_a_bucket_is_refused() -> None:
+    store = DictStore()
+    with pytest.raises(ValueError, match="no bucket"):
+        store_outputs(store, {"report": ("application/pdf", b"%PDF")})
+    assert store.objects == {}  # nothing stored before the refusal

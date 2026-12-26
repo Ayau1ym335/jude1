@@ -20,8 +20,8 @@ import psycopg
 from jude_api.platform.errors import ApiError
 from jude_api.platform.iam import CSRF_HEADER, SESSION_COOKIE, Requester, validate_session
 from jude_api.platform.security_config import SecurityConfig, security_config
+from jude_platform.dbconn import connect_timeout_s
 
-CONNECT_TIMEOUT_S = 2
 APP_ROLE = "app_rw"
 
 __all__ = ["Requester"]
@@ -29,7 +29,7 @@ __all__ = ["Requester"]
 
 def db() -> Iterator[psycopg.Connection[tuple[object, ...]]]:
     with psycopg.connect(
-        os.environ["JUDE_DATABASE_URL"], connect_timeout=CONNECT_TIMEOUT_S
+        os.environ["JUDE_DATABASE_URL"], connect_timeout=connect_timeout_s()
     ) as conn:
         conn.execute(f"SET ROLE {APP_ROLE}")
         conn.commit()

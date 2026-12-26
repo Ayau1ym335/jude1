@@ -60,13 +60,13 @@ from jude_api.platform.job_routes import router as jobs_router
 from jude_api.platform.middleware import Metrics, RequestContextMiddleware
 from jude_api.platform.probes import DEFAULT_CHECKS, Check, probe_router
 from jude_api.platform.schemas import ERROR_RESPONSES, HealthResponse
+from jude_platform.dbconn import connect_timeout_s
 from jude_platform.logs import build_version, configure_logging
 
 API_PREFIX = "/api/v1"
 # Version of the contract document (IF-01): the major version of the URI. Additive changes keep
 # it; a breaking change means /api/v2. The build version is in /metrics and in every log line.
 API_CONTRACT_VERSION = "1"
-DB_CONNECT_TIMEOUT_S = 2
 DISTRIBUTION = "jude-api"
 
 DbCheck = Callable[[], None]
@@ -75,7 +75,7 @@ DbCheck = Callable[[], None]
 def postgres_check() -> None:
     """Raise if Postgres is not reachable. Reads JUDE_DATABASE_URL."""
     url = os.environ["JUDE_DATABASE_URL"]
-    with psycopg.connect(url, connect_timeout=DB_CONNECT_TIMEOUT_S) as conn:
+    with psycopg.connect(url, connect_timeout=connect_timeout_s()) as conn:
         conn.execute("SELECT 1")
 
 
@@ -214,7 +214,7 @@ def build() -> FastAPI:
 
 
 def _app_connection() -> psycopg.Connection[Any]:
-    conn = psycopg.connect(os.environ["JUDE_DATABASE_URL"], connect_timeout=DB_CONNECT_TIMEOUT_S)
+    conn = psycopg.connect(os.environ["JUDE_DATABASE_URL"], connect_timeout=connect_timeout_s())
     conn.execute(f"SET ROLE {deps.APP_ROLE}")
     conn.commit()
     return conn

@@ -126,7 +126,7 @@ def start_run(
         """INSERT INTO clinical."case" (case_id, status, created_by) VALUES (%s, 'active', %s)""",
         (case_id, who.user_id),
     )
-    sha = put_blob(store, data)
+    sha = put_blob(store, data, bucket="scans")
     _artifact(conn, case_id, sha, "scan_original", "scans", len(data))
     scan = conn.execute(
         """
@@ -232,7 +232,7 @@ class PrepareCompletion:
             case_id,
             mm["sha256"],
             "scan_mm",
-            "scans",
+            "artifacts",  # derived, as FN-SCN-04 records it; the worker stores it there
             mm["size_bytes"],
             frame="F_scan",
             parents=[job.payload["inputs"][0]],

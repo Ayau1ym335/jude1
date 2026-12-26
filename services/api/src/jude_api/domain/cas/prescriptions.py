@@ -115,7 +115,7 @@ def record_prescription(
     body.seek(0)
     mime = detect_type(body.read(SNIFF))
     body.seek(0)
-    sha = put_blob(store, body)
+    sha = put_blob(store, body, bucket="prescriptions")
     row = conn.execute(
         f"""
         INSERT INTO clinical.prescription (case_id, file_sha, file_name, mime, size_bytes, label,
